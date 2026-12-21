@@ -6,7 +6,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
 from app.domain.geo import canonical_city, city_center, eta_minutes, haversine_km
-from app.domain.hours import is_open
+from app.domain.hours import within_listed_hours
 from app.domain.safety import Diet, blocked_reason, normalize_allergens
 from app.domain.search import SearchFilters, candidates
 from app.models import Base, Dish, Restaurant
@@ -60,16 +60,16 @@ def test_normalization():
 def test_hours(db, evening):
     late = db.get(Restaurant, "R010")
     closed = db.get(Restaurant, "R013")
-    assert not is_open(closed, evening)
-    assert not is_open(closed, evening, enforce_hours=False)
-    assert is_open(late, evening.replace(hour=0, minute=30).astimezone(UTC))
-    assert not is_open(late, evening.replace(hour=12))
-    assert is_open(late, evening.replace(hour=18))
-    assert not is_open(late, evening.replace(hour=2))
-    assert is_open(late, evening.replace(hour=12), enforce_hours=False)
+    assert not closed.is_open
+    assert closed.opens is not None
+    assert within_listed_hours(late, evening.replace(hour=0, minute=30).astimezone(UTC))
+    assert not within_listed_hours(late, evening.replace(hour=12))
+    assert within_listed_hours(late, evening.replace(hour=18))
+    assert not within_listed_hours(late, evening.replace(hour=2))
+    assert late.is_open
     regular = db.get(Restaurant, "R001")
-    assert is_open(regular, evening.replace(hour=10))
-    assert not is_open(regular, evening.replace(hour=23))
+    assert within_listed_hours(regular, evening.replace(hour=10))
+    assert not within_listed_hours(regular, evening.replace(hour=23))
 
 
 def test_location(db):
