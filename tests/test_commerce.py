@@ -114,7 +114,6 @@ def test_status(seconds, status):
 def test_expiry(db, monkeypatch):
     from app.domain.accounts import ProfileInput, RuleError, identify, register
 
-    monkeypatch.setattr(orders.settings, "enforce_open_hours", False)
     uid = identify(db, register(db, ProfileInput(**profile))["token"])
     orders.add(db, uid, orders.Add(dish_id="D0001"))
     p = orders.preview(db, uid, orders.Limits())
@@ -181,3 +180,27 @@ def test_first_call_cannot_skip_challenge(url):
 def test_nonveg_alias(url):
     with client(url, diet="non-veg") as user:
         assert user.get("profile").json()["diet"] == "nonveg"
+
+
+def test_flag_only_at_three_am(db, evening, monkeypatch):
+    from app.domain.accounts import ProfileInput, RuleError, identify, register
+
+    instant = evening.replace(hour=3)
+    monkeypatch.setattr(orders, "now", lambda: instant)
+    user = identify(
+        db,
+        register(db, ProfileInput(**(profile | {"diet": "nonveg", "allergens": []})))["token"],
+    )
+    assert orders.menu(db, user, "R001")["is_open"]
+    assert not orders.menu(db, user, "R013")["is_open"]
+    assert "R001" in {r["id"] for r in orders.search(db, user, limit=20)["restaurants"]}
+    with pytest.raises(RuleError, match="closed"):
+        orders.add(db, user, orders.Add(dish_id="D0301"))
+    orders.add(db, user, orders.Add(dish_id="D0001"))
+    preview = orders.preview(db, user, orders.Limits())
+    assert (
+        orders.place(db, user, orders.Place(confirmation_id=preview["confirmation_id"]))[
+            "status"
+        ]
+        == "PLACED"
+    )

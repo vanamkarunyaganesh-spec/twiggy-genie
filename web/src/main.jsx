@@ -820,8 +820,8 @@ function App() {
             <>
               <h3>{detail.restaurant.name}</h3>
               <p>
-                Full menu · Diet and allergen filters apply. Check prices and
-                spice levels.
+                Listed hours · {detail.restaurant.open_hours} IST · Diet and
+                allergen filters apply. Check prices and spice levels.
               </p>
               {!menu
                 ? "Loading…"

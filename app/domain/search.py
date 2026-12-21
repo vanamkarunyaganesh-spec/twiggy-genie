@@ -1,14 +1,12 @@
 """Read-only catalogue. The same filters can be called from HTTP and future MCP tools."""
 
 import re
-from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.geo import canonical_city, city_center, eta_minutes, haversine_km
-from app.domain.hours import is_open
 from app.domain.safety import Diet, blocked_reason, normalize_allergens
 from app.models import Dish, Restaurant
 
@@ -63,6 +61,7 @@ def restaurant_info(r: Restaurant, open_now: bool):
         rating=r.rating,
         price_band=r.price_band,
         is_open=open_now,
+        open_hours=f"{r.opens:%H:%M}-{r.closes:%H:%M}",
     )
 
 
@@ -113,7 +112,7 @@ def city_restaurants(db, city):
     return db.scalars(select(Restaurant).where(Restaurant.city == city)).all()
 
 
-def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enforce_hours=True):
+def search_restaurants(db: Session, filters: SearchFilters):
     restaurants = city_restaurants(db, filters.city)
     response = {
         "applied_filters": filters.model_dump(mode="json", exclude_none=True),
@@ -126,12 +125,12 @@ def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enfor
     by_id = {
         r.id: r
         for r in restaurants
-        if is_open(r, now, enforce_hours)
+        if r.is_open
         and r.rating >= filters.min_rating
         and (not filters.cuisine or filters.cuisine.casefold() == r.cuisine.casefold())
     }
     if not by_id:
-        if not any(is_open(r, now, enforce_hours) for r in restaurants):
+        if not any(r.is_open for r in restaurants):
             response["notes"].append("Restaurants in this city are closed now.")
         else:
             response["notes"].append("No open restaurant matches the cuisine and rating.")
@@ -160,9 +159,7 @@ def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enfor
     return response
 
 
-def get_menu(
-    db: Session, restaurant_id: str, prefs: Preferences, now: datetime, enforce_hours=True
-):
+def get_menu(db: Session, restaurant_id: str, prefs: Preferences):
     restaurant = db.get(Restaurant, restaurant_id)
     if restaurant is None:
         return None
@@ -177,6 +174,6 @@ def get_menu(
         item = dish_info(dish, eta_minutes(dish.prep_minutes, distance))
         dishes.append({**item, "allowed": reason is None, "blocked_reason": reason})
     return {
-        **restaurant_info(restaurant, is_open(restaurant, now, enforce_hours)),
+        **restaurant_info(restaurant, restaurant.is_open),
         "dishes": dishes,
     }

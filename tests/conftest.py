@@ -41,7 +41,6 @@ def url(tmp_path_factory):
     env = dict(
         os.environ,
         DATABASE_URL=f"sqlite:///{folder}/live.db",
-        ENFORCE_OPEN_HOURS="false",
         GEMINI_API_KEY="",
         GROQ_API_KEY="",
     )

@@ -1,3 +1,5 @@
+"""Listed schedule helper only. Commerce uses the dataset is_open flag directly."""
+
 from datetime import datetime
 from zoneinfo import ZoneInfo
 

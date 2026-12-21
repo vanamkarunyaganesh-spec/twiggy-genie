@@ -2,8 +2,6 @@ import httpx
 import pytest
 from sqlalchemy.orm import Session
 
-from app.api.catalog import clock
-from app.config import settings
 from app.db import get_db
 from app.main import app
 from app.models import Restaurant
@@ -17,14 +15,12 @@ def anyio_backend():
 
 
 @pytest.fixture
-async def client(database, evening, monkeypatch):
+async def client(database, monkeypatch):
     def session():
         with Session(database) as db:
             yield db
 
     monkeypatch.setitem(app.dependency_overrides, get_db, session)
-    monkeypatch.setitem(app.dependency_overrides, clock, lambda: evening)
-    monkeypatch.setattr(settings, "enforce_open_hours", True)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:

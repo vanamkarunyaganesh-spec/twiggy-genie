@@ -143,6 +143,7 @@ class RestaurantResult(BaseModel):
     city: str
     cuisine: str
     is_open: bool
+    open_hours: str
     rating: float
     price_band: int
     dishes: list[DishResult]

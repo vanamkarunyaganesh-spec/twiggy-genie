@@ -10,7 +10,6 @@ from sqlalchemy import select, update
 from app.config import settings
 from app.domain.accounts import RuleError, clear, lock_cart
 from app.domain.geo import eta_minutes, haversine_km
-from app.domain.hours import is_open
 from app.domain.safety import Diet, blocked_reason, normalize_allergens
 from app.domain.search import Preferences, SearchFilters, get_menu, search_restaurants
 from app.models import Cart, CartItem, Confirmation, Dish, Order, Profile, Restaurant
@@ -54,13 +53,10 @@ def search(db, uid, **values):
     if use_default:
         values["max_price"] = p.default_budget
     f = SearchFilters(city=p.city, diet=p.diet, allergens=p.allergens, **values)
-    instant = now()
-    result = search_restaurants(db, f, instant, settings.enforce_open_hours)
+    result = search_restaurants(db, f)
     if use_default and not result["restaurants"]:
         unrestricted = f.model_copy(update={"max_price": None})
-        if search_restaurants(db, unrestricted, instant, settings.enforce_open_hours)[
-            "restaurants"
-        ]:
+        if search_restaurants(db, unrestricted)["restaurants"]:
             result["notes"] = [f"Matches hidden by your default budget of ₹{p.default_budget}."]
     return result
 
@@ -73,7 +69,7 @@ def menu(db, uid, restaurant_id, exclude_allergens=None):
     prefs = Preferences(
         diet=p.diet, allergens=p.allergens, exclude_allergens=exclude_allergens or []
     )
-    return get_menu(db, restaurant_id, prefs, now(), settings.enforce_open_hours)
+    return get_menu(db, restaurant_id, prefs)
 
 
 def check(db, p, d, excluded):
@@ -89,7 +85,7 @@ def check(db, p, d, excluded):
             "Dish conflicts with your diet or ingredient exclusions.",
             "Choose an allowed dish.",
         )
-    if not is_open(r, now(), settings.enforce_open_hours):
+    if not r.is_open:
         raise RuleError("RESTAURANT_CLOSED", "This restaurant is closed.")
     return r
 
