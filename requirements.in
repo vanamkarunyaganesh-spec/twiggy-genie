@@ -7,3 +7,6 @@ ruff
 httpx
 uvicorn
 tzdata
+mcp>=1.23,<2
+argon2-cffi
+email-validator

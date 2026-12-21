@@ -1,11 +1,38 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.api.catalog import router
+from app.api.commerce import router as commerce
+from app.domain.accounts import RuleError
+from app.tools import AuthenticatedMCP, server
 
-app = FastAPI(title="Twiggy Genie", version="0.1.0")
+mcp = server.streamable_http_app()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    async with server.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Twiggy Genie", version="0.2.0", lifespan=lifespan)
 app.include_router(router)
+app.include_router(commerce)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    page = Path(__file__).resolve().parents[1] / "web/dist/index.html"
+    return FileResponse(page) if page.is_file() else {"docs": "/docs"}
+
+
+@app.exception_handler(RuleError)
+async def rule_error(request, exc):
+    return JSONResponse(status_code=exc.status, content=exc.data)
 
 
 @app.exception_handler(RequestValidationError)
@@ -19,3 +46,7 @@ async def invalid_input(request, exc):
             "hint": "Check " + ".".join(map(str, error["loc"])),
         },
     )
+
+
+# Preserve the SDK's exact /mcp route without a trailing slash redirect.
+app.mount("/", AuthenticatedMCP(mcp))
