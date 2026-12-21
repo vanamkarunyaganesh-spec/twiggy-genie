@@ -118,6 +118,7 @@ def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enfor
     response = {
         "applied_filters": filters.model_dump(mode="json", exclude_none=True),
         "restaurants": [],
+        "notes": [],
     }
     if not restaurants:
         return response
@@ -130,6 +131,10 @@ def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enfor
         and (not filters.cuisine or filters.cuisine.casefold() == r.cuisine.casefold())
     }
     if not by_id:
+        if not any(is_open(r, now, enforce_hours) for r in restaurants):
+            response["notes"].append("Restaurants in this city are closed now.")
+        else:
+            response["notes"].append("No open restaurant matches the cuisine and rating.")
         return response
     groups = {key: [] for key in by_id}
     for dish in db.scalars(select(Dish).where(Dish.restaurant_id.in_(by_id.keys()))):
@@ -148,6 +153,10 @@ def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enfor
             response["restaurants"].append({**restaurant_info(r, True), "dishes": matches[:3]})
         if len(response["restaurants"]) == filters.limit:
             break
+    if not response["restaurants"]:
+        response["notes"].append(
+            "No eligible dish matches those filters at an open restaurant."
+        )
     return response
 
 

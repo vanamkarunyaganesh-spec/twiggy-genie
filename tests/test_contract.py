@@ -1,4 +1,5 @@
 import asyncio
+
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -68,5 +69,13 @@ def test_clean_errors(url):
             assert result.isError
             data = json.loads(result.content[0].text)
             assert set(data) == {"code", "message", "hint"} and data["code"] == code
+
+    asyncio.run(contract(url, check))
+
+
+def test_search_notes(url):
+    async def check(session):
+        result = await session.call_tool("search_restaurants", {"max_price": 1})
+        assert result.structuredContent["notes"]
 
     asyncio.run(contract(url, check))

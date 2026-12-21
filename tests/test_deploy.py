@@ -1,6 +1,7 @@
+from pathlib import Path
+
 import httpx
 import pytest
-from pathlib import Path
 
 
 def test_frontend_build(url):

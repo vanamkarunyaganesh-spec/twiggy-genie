@@ -3,15 +3,14 @@
 import asyncio
 import json
 from contextvars import ContextVar
-from typing import Literal, Annotated
-from mcp.types import ToolAnnotations
-from pydantic import Field
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import BaseModel, StrictBool, StrictInt, ValidationError
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field, StrictBool, StrictInt, ValidationError
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -154,6 +153,7 @@ class Menu(RestaurantResult):
 
 
 class Results(BaseModel):
+    notes: list[str]
     applied_filters: dict
     restaurants: list[RestaurantResult]
 

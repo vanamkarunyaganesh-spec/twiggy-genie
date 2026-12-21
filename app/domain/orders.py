@@ -50,10 +50,19 @@ def utc(t):
 
 def search(db, uid, **values):
     p = db.get(Profile, uid)
-    if values.get("max_price") is None:
+    use_default = values.get("max_price") is None
+    if use_default:
         values["max_price"] = p.default_budget
     f = SearchFilters(city=p.city, diet=p.diet, allergens=p.allergens, **values)
-    return search_restaurants(db, f, now(), settings.enforce_open_hours)
+    instant = now()
+    result = search_restaurants(db, f, instant, settings.enforce_open_hours)
+    if use_default and not result["restaurants"]:
+        unrestricted = f.model_copy(update={"max_price": None})
+        if search_restaurants(db, unrestricted, instant, settings.enforce_open_hours)[
+            "restaurants"
+        ]:
+            result["notes"] = [f"Matches hidden by your default budget of ₹{p.default_budget}."]
+    return result
 
 
 def menu(db, uid, restaurant_id, exclude_allergens=None):
