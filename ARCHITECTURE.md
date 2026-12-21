@@ -1,0 +1,40 @@
+# Twiggy architecture
+
+## Boundaries
+
+FastAPI serves React assets, REST routes and the official Python SDK's stateless Streamable HTTP transport in one Render container. PostgreSQL holds ten tables. The local setup uses SQLite. The API returns catalogue fields from an explicit allowlist. Free-form descriptions, including the injected instructions in the source data, never reach the model.
+
+```mermaid
+flowchart TD
+  A["External assistant"] --> B["Bearer auth at /mcp"]
+  C["React"] --> D["Genie at /api/chat"]
+  C --> E["REST cart and profile"]
+  D --> F["Gemini or Groq proposes a plan"]
+  F --> D
+  B --> G["Eight typed MCP tools"]
+  D --> G
+  G --> H["Commerce rules"]
+  E --> H
+  H --> I["PostgreSQL"]
+```
+
+## One order
+
+1. Signup hashes the password with Argon2. Login or the test-token endpoint returns an opaque token. The database stores a SHA-256 digest with a seven-day expiry. The UI stores its bearer token in sessionStorage. Log out to revoke that token. Avoid real personal data on this demo.
+2. The MCP wrapper authenticates only /mcp and /mcp/. It sets an actor in a request-local ContextVar and resets it in finally. Tools accept no user ID. Unknown parameters fail before mutation. Each database operation has its own session.
+3. The planner receives the current message and cart item names and quantities. It can return a validated plan via plan_meal. It never receives a checkout tool, bearer token, address or raw restaurant descriptions. A provider failure returns a visible error. Explicit confirmation, manual preview, cancellation and status commands can work without model inference.
+4. Genie calls the same SDK tools in-process using the authenticated actor. A six-call bound limits a turn. A single unclear request prompts a question. A second unclear request provides an example. Per-user state preserves additive exclusions and the tightest budget until reset or checkout. Search shows only eligible dishes. When an alternative is offered, accepting it produces a preview and still needs a separate approval.
+5. The cart belongs to one restaurant and one user. Profile changes clear it. Adding or changing quantities increments its version. Preview checks availability and prices and saves the version, line items, total, exclusions and expiry. Chat renders these values directly. Whole-message approval is required. A sentence such as “yes but make it two” is an edit.
+6. Placement locks the cart row, rechecks the owner, expiry, version, current items, total, restrictions and availability. A high-value challenge stores challenged_at on the first attempt. A later explicit approval can succeed. An atomic conditional update consumes the confirmation, inserts a unique order and clears the cart in a transaction. A competing placement cannot consume it again. SQLite uses a write lock in tests.
+7. The simulator derives status from elapsed time at 0, 30, 90, 240 and 420 seconds. Cancellation is allowed only in PLACED and ACCEPTED. The UI reads order events via authenticated fetch and SSE. Chat uses newline-delimited JSON with tool events followed by word chunks of the server-rendered reply. This is application streaming, not raw model tokens.
+
+## Catalogue decisions
+
+- Search matches all dish words with simple plural normalization. Multiword names can match restaurants. Cuisine is a fallback. Each matching restaurant exposes up to three ranked dishes and the menu tool returns all dishes with eligibility labels.
+- Only the dataset is_open flag controls availability. Listed hours are informational. ETA is the ceiling of prep time plus three minutes per kilometre using great-circle distance. Address text is stored, but the location estimate uses the city’s restaurant centroid.
+- Veg excludes eggs and meat. Jain also requires the Jain flag. Eggetarian permits veg and egg. Nonveg permits all three. Exclusions use the seven supplied allergen categories. Missing labels and kitchen cross-contact cannot be inferred.
+- Profile budget is a default for search. The whole-cart cap passed to preview is reapplied at placement. Third-party clients must carry conversational restrictions themselves.
+
+## Limits
+
+The Render process uses one worker. Chat turns use in-process locks. Scaling across workers would require cross-process chat serialization. Checkout already uses database transactions. The evaluation-token endpoint intentionally creates public demo accounts. Before a commercial rollout this would require access controls, creation limits, retention controls and abuse monitoring. Browser storage is accessible to same-origin scripts. The free host can cold-start and model accounts have quotas.
