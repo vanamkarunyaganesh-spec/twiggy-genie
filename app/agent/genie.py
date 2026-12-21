@@ -1,14 +1,14 @@
 import asyncio
 import re
-from datetime import datetime
 
 from mcp.server.fastmcp.exceptions import ToolError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agent.intent import constraints, model_search, quantity, terms
+from app.agent.intent import constraints, quantity
+from app.agent.planner import plan_meal
 from app.db import engine
-from app.domain.hours import IST
+from app.domain.safety import normalize_allergens
 from app.models import ChatSession, Order, Profile
 from app.tools import actor, server
 
@@ -66,15 +66,21 @@ async def respond(uid, message, emit):
     state, pending, ack, city, budget, last = await asyncio.to_thread(read_state, uid)
     text = message.lower().strip().strip(" .!?")
     trace = []
-    usage = {"model": "local rules", "tokens": 0}
+    usage = {"model": "server", "tokens": 0}
 
     async def call(name, **params):
+        if len(trace) >= 6:
+            raise ToolError("TOOL_LIMIT")
         await emit({"tool": name})
         trace.append(name)
         _, result = await server.call_tool(name, params)
         return result
 
     async def reply(kind, message, confirmation=None, second=False, **extra):
+        if kind == "clarify" and state.get("asked"):
+            kind = "guide"
+            message = "Try a dish name and a budget, like “masala dosa under ₹400”, or browse the menu."
+        state["asked"] = kind in ("clarify", "guide")
         await asyncio.to_thread(save, uid, state, confirmation, second)
         return dict(kind=kind, message=message, tools=trace, usage=usage, **extra)
 
@@ -94,6 +100,14 @@ async def respond(uid, message, emit):
         )
 
     try:
+        offered = state.pop("alternative", None)
+        limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
+        if text in YES and offered:
+            cart = await call("view_cart")
+            if cart["version"] != state.get("version") or cart["items"]:
+                return await reply("blocked", "Your cart changed. Please review it.")
+            await call("add_to_cart", **offered, **limits)
+            return await show()
         if text in YES:
             if not pending:
                 return await reply("clarify", "Which dish would you like to preview first?")
@@ -138,34 +152,58 @@ async def respond(uid, message, emit):
                 "Order status is " + result["status"].replace("_", " ").lower() + ".",
                 order=result,
             )
-        if text in {
-            "something nice",
-            "something",
-            "food",
-            "hello",
-            "hi",
-            "kuch accha",
-            "anything",
-        }:
-            return await reply(
-                "clarify", "What kind of dish or cuisine are you in the mood for?"
-            )
         cart = await call("view_cart")
-        if state.get("version") != cart["version"]:
-            state.clear()
+        state["version"] = cart["version"]
         state = constraints(text, state)
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
         if limits.get("max_total") == 0:
             return await reply("unavailable", "There are no free dishes.")
         if text in {"preview", "checkout", "review cart", "show cart", "place order"}:
             return await show()
-        n = quantity(text)
-        if n is not None and not 1 <= n <= 100:
-            return await reply("clarify", "What quantity from 1 to 100 would you like?")
-        edit = bool(re.search(r"make (?:it|that)|change to|quantity|kar do", text))
-        swap = bool(re.search(r"swap|replace|less spicy|instead", text))
+        plan = await plan_meal(message, cart, usage)
+        if plan is None:
+            return await reply(
+                "provider_error",
+                "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+            )
+        try:
+            state["exclude_allergens"] = sorted(
+                set(state["exclude_allergens"]) | normalize_allergens(plan.exclude_allergens)
+            )
+        except ValueError:
+            return await reply(
+                "blocked", "I can’t verify that ingredient. Please check with the restaurant."
+            )
+        for field in ("max_total", "max_eta_minutes"):
+            value = getattr(plan, field)
+            if value:
+                state[field] = min(value, state.get(field, value))
+        for field in ("veg_only", "jain"):
+            if getattr(plan, field):
+                state[field] = True
+        limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
+        if plan.action == "clarify":
+            return await reply("clarify", "Which dish or cuisine would you like?")
+        if plan.action == "preview":
+            return await show()
+        if plan.action == "track":
+            if not last:
+                return await reply("unavailable", "You have no active orders.")
+            order = await call("track_order", order_id=last[0])
+            return await reply(
+                "tracking",
+                "Order status is " + order["status"].replace("_", " ").lower() + ".",
+                order=order,
+            )
+        edit = plan.action == "quantity"
+        swap = plan.action == "swap"
         if (edit or swap) and len(cart["items"]) != 1:
             return await reply("clarify", "Which dish would you like me to change?")
+        n = quantity(text)
+        if n is None:
+            n = cart["items"][0]["quantity"] if swap else plan.quantity
+        if not 1 <= n <= 100:
+            return await reply("clarify", "What quantity from 1 to 100 would you like?")
         if edit and n and not swap:
             await call(
                 "add_to_cart",
@@ -175,7 +213,7 @@ async def respond(uid, message, emit):
                 **limits,
             )
             return await show()
-        if "usual" in text or "repeat my order" in text:
+        if plan.action == "usual":
             if not last or len(last[1]) != 1 or cart["items"]:
                 return await reply("clarify", "Which dish should I use for your usual?")
             item = last[1][0]
@@ -183,43 +221,23 @@ async def respond(uid, message, emit):
                 "add_to_cart", dish_id=item["dish_id"], quantity=item["quantity"], **limits
             )
             return await show()
-        filters = terms(text)
-        if swap and " for " in text:
-            filters = terms(text.split(" for ")[-1])
-        if "less spicy" in text:
-            old = cart["items"][0]
-            if old["spice_level"] == 0:
+        filters = {"min_spice": plan.min_spice, "max_spice": plan.max_spice}
+        if plan.query:
+            filters["query"] = plan.query
+        if plan.cuisine:
+            filters["cuisine"] = plan.cuisine
+        named = re.search(r"\bfrom ([a-z ]+ \d+)\b", text)
+        if named:
+            filters["query"] = named[1]
+        if swap and "less spicy" in text:
+            level = cart["items"][0]["spice_level"]
+            if level <= 1:
                 return await reply(
                     "unavailable", "This dish is already at the lowest spice level."
                 )
-            filters = {"max_spice": old["spice_level"] - 1}
-        if not filters and not any(
-            w in text
-            for w in (
-                "lunch",
-                "dinner",
-                "breakfast",
-                "meal",
-                "veg",
-                "jain",
-                "under",
-                "kuch",
-                "suggest",
-                "surprise",
-                "light",
-                "min",
-                "food",
-                "recommend",
-            )
-        ):
-            filters = await model_search(message, usage)
-            if not filters:
-                return await reply(
-                    "clarify", "Which dish, cuisine or budget should I search for?"
-                )
-        if "breakfast" in text or ("suggest" in text and datetime.now(IST).hour < 11):
-            filters.setdefault("cuisine", "South Indian")
-        n = n or (cart["items"][0]["quantity"] if swap else 1)
+            filters = {"max_spice": level - 1}
+        elif re.search(r"(?<!less )(?<!not )\b(spicy|teekha|tikha)\b", text):
+            filters["min_spice"] = max(filters["min_spice"], 4)
         if "max_total" in limits:
             filters["max_price"] = limits["max_total"] // n
         elif n > 1:
@@ -235,10 +253,23 @@ async def respond(uid, message, emit):
             if not state.get("jain") or d["jain_friendly"]
         ]
         if not options:
-            return await reply(
-                "unavailable",
-                f"No matching open restaurant in {city} fits those restrictions. Would you like a different dish?",
-            )
+            reason = " ".join(matches["notes"]) or f"No matching dish in {city}."
+            if not cart["items"] and not named and ("query" in filters or "cuisine" in filters):
+                filters.pop("query", None)
+                filters.pop("cuisine", None)
+                alternatives = await call("search_restaurants", **filters, limit=20)
+                for restaurant in alternatives["restaurants"]:
+                    for dish in restaurant["dishes"]:
+                        if state.get("jain") and not dish["jain_friendly"]:
+                            continue
+                        state["alternative"] = {"dish_id": dish["id"], "quantity": n}
+                        return await reply(
+                            "unavailable",
+                            reason
+                            + f" Preview {n} × {dish['name']} from {restaurant['name']} for ₹{dish['price'] * n} instead?",
+                            alternative=True,
+                        )
+            return await reply("unavailable", reason)
         options.sort(
             key=lambda pair: (-pair[1]["rating"], pair[1]["eta_minutes"], pair[1]["price"])
         )
@@ -252,7 +283,7 @@ async def respond(uid, message, emit):
         if swap and len(cart["items"]) != 1:
             return await reply("clarify", "Which dish should I replace?")
         r, d = options[0]
-        if re.search(r"\b(show|find|browse|options|suggest|recommend|list)\b", text):
+        if plan.action == "options":
             return await reply(
                 "options",
                 "Here are my picks. Which dish would you like?",

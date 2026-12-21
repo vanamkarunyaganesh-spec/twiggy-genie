@@ -10,7 +10,7 @@ def say(c, message):
 def test_confirm_flow(url):
     with client(url) as c:
         assert say(c, "make it two")["kind"] == "clarify"
-        assert say(c, "yes")["kind"] == "clarify"
+        assert say(c, "yes")["kind"] == "guide"
         answer = say(c, "get me a masala dosa")
         assert answer["kind"] == "preview", answer
         two = say(c, "yes but make it two")
@@ -43,3 +43,23 @@ def test_fences(url):
             c.post("chat", json={"message": "preview", "stream": True}).text.count('"delta"')
             > 2
         )
+
+
+def test_alternative_needs_separate_preview(url):
+    with client(url) as c:
+        assert say(c, "chicken biryani under 450")["alternative"]
+        assert not c.get("cart").json()["items"]
+        answer = say(c, "yes")
+        assert answer["kind"] == "preview" and answer["preview"]["total"] <= 450
+        assert not c.get("orders").json()
+        assert len(answer["tools"]) <= 6
+
+
+def test_providers_down(monkeypatch):
+    import asyncio
+
+    from app.agent.planner import plan_meal, settings
+
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    monkeypatch.setattr(settings, "groq_api_key", "")
+    assert asyncio.run(plan_meal("dosa", {"items": []}, {})) is None
