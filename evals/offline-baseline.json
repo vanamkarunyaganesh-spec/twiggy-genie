@@ -1,0 +1,695 @@
+{
+  "summary": {
+    "intents": 40,
+    "succeeded": 35,
+    "task_success_pct": 87.5,
+    "violations": 0,
+    "mean_tool_calls": 3.1,
+    "mean_latency_ms": 20.2,
+    "model_cost_usd": 0,
+    "mode": "local rules",
+    "enforce_open_hours": false,
+    "failed_ids": [
+      5,
+      15,
+      20,
+      29,
+      34
+    ],
+    "outcomes": {
+      "preview": 17,
+      "unavailable": 17,
+      "clarify": 6
+    }
+  },
+  "cases": [
+    {
+      "id": 1,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 63.8,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 19 min. Place this order?"
+    },
+    {
+      "id": 2,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 26.7,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Sprouts Chaat (Special) from Tadka Co 86 · ₹483 · 33 min. Place this order?"
+    },
+    {
+      "id": 3,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 9.9,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Chennai fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 4,
+      "success": true,
+      "outcome": "clarify",
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 5.0,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "What kind of dish or cuisine are you in the mood for?"
+    },
+    {
+      "id": 5,
+      "success": false,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 12.2,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Pune fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 6,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 13.8,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Bengaluru fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 7,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 24.4,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 22 min. Place this order?"
+    },
+    {
+      "id": 8,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 22.2,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "2 × Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116 · ₹572 · 47 min. Above your default budget. Place this order?"
+    },
+    {
+      "id": 9,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 26.0,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Rasmalai (Large) from Tiffin Darbar 63 · ₹187 · 34 min. Place this order?"
+    },
+    {
+      "id": 10,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8.1,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Hyderabad fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 11,
+      "success": true,
+      "outcome": "clarify",
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 5.8,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "Which dish would you like me to change?"
+    },
+    {
+      "id": 12,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 11.8,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Chennai fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 13,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 25.2,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Fruit Custard from Desi Cafe 55 · ₹100 · 43 min. Place this order?"
+    },
+    {
+      "id": 14,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 25.7,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Dabeli from Spice Point 50 · ₹204 · 24 min. Place this order?"
+    },
+    {
+      "id": 15,
+      "success": false,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 36.6,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Delhi fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 16,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 33.9,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Millet Khichdi from Spice House 94 · ₹322 · 42 min. Place this order?"
+    },
+    {
+      "id": 17,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8.9,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Pune fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 18,
+      "success": true,
+      "outcome": "clarify",
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 5.7,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "Which dish would you like me to change?"
+    },
+    {
+      "id": 19,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 14.8,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Bengaluru fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 20,
+      "success": false,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7.7,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Mumbai fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 21,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 27.6,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Pani Puri from Dragon Kitchen 69 · ₹143 · 23 min. Place this order?"
+    },
+    {
+      "id": 22,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 28.4,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "2 × Hyderabadi Chicken Biryani (Combo) from Urban Express 28 · ₹818 · 60 min. Above your default budget. Place this order?"
+    },
+    {
+      "id": 23,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 35.3,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Idli Sambar (Regular) from Tadka Junction 29 · ₹286 · 18 min. Place this order?"
+    },
+    {
+      "id": 24,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 12.7,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Chennai fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 25,
+      "success": true,
+      "outcome": "clarify",
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 8.5,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "Which dish would you like me to change?"
+    },
+    {
+      "id": 26,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 13.0,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Mumbai fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 27,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 26.2,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Gulab Jamun (Combo) from Sweet Co 111 · ₹100 · 50 min. Place this order?"
+    },
+    {
+      "id": 28,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 73.5,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 24 min. Place this order?"
+    },
+    {
+      "id": 29,
+      "success": false,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 11.7,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Pune fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 30,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 26.4,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Medu Vada (Special) from Tiffin Junction 90 · ₹341 · 18 min. Place this order?"
+    },
+    {
+      "id": 31,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8.4,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Bengaluru fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 32,
+      "success": true,
+      "outcome": "clarify",
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 5.1,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "Which dish would you like me to change?"
+    },
+    {
+      "id": 33,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 10.2,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Delhi fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 34,
+      "success": false,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 6.5,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Hyderabad fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 35,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 28.6,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Idli Sambar (Regular) from Tadka Junction 29 · ₹286 · 18 min. Place this order?"
+    },
+    {
+      "id": 36,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 27.5,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "2 × Hyderabadi Chicken Biryani (Combo) from Sweet Kitchen 36 · ₹456 · 57 min. Place this order?"
+    },
+    {
+      "id": 37,
+      "success": true,
+      "outcome": "preview",
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 43.4,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        },
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 22 min. Place this order?"
+    },
+    {
+      "id": 38,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8.8,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Mumbai fits those restrictions. Would you like a different dish?"
+    },
+    {
+      "id": 39,
+      "success": true,
+      "outcome": "clarify",
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 6.1,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "Which dish would you like me to change?"
+    },
+    {
+      "id": 40,
+      "success": true,
+      "outcome": "unavailable",
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 12.0,
+      "models": [
+        {
+          "model": "local rules",
+          "tokens": 0
+        }
+      ],
+      "detail": "No matching open restaurant in Hyderabad fits those restrictions. Would you like a different dish?"
+    }
+  ]
+}

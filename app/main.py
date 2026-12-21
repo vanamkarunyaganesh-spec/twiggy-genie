@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.api.catalog import router
+from app.api.chat import router as chat
 from app.api.commerce import router as commerce
 from app.domain.accounts import RuleError
 from app.tools import AuthenticatedMCP, server
@@ -22,6 +23,7 @@ async def lifespan(app):
 app = FastAPI(title="Twiggy Genie", version="0.2.0", lifespan=lifespan)
 app.include_router(router)
 app.include_router(commerce)
+app.include_router(chat)
 
 
 @app.get("/", include_in_schema=False)
