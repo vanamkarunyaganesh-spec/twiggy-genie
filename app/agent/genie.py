@@ -139,13 +139,16 @@ async def respond(uid, message, emit):
             return await reply(
                 "reset", "Search preferences reset. Your saved diet and cart are unchanged."
             )
-        if re.search(r"\b(track|status|cancel (?:my |the )?order)\b", text):
+        if re.fullmatch(
+            r"(?:please )?(?:track|status|track (?:my |the )?order|order status|cancel (?:my |the )?order)(?: please)?",
+            text,
+        ):
             if not last:
                 return await reply(
                     "clarify", "No recent order found. What would you like to eat?"
                 )
             result = await call(
-                "cancel_order" if text.startswith("cancel") else "track_order", order_id=last[0]
+                "cancel_order" if "cancel" in text else "track_order", order_id=last[0]
             )
             return await reply(
                 "tracking",
@@ -171,6 +174,14 @@ async def respond(uid, message, emit):
                 "add_to_cart", dish_id=choice["id"], quantity=choice["quantity"], **limits
             )
             return await show()
+        # A vague request is not consent to choose a dish, even if the model proposed one.
+        vague = not re.sub(
+            r"\b(please|me|can|you|i|am|hungry|want|order|give|send|get|something|anything|surprise|nice|good|tasty|delicious|food|with|some|kuch|accha|achha|do|bhi|chahiye)\b|[\s,]+",
+            "",
+            text,
+        )
+        if vague:
+            return await reply("clarify", "Which dish or cuisine would you like?")
         plan = await plan_meal(message, cart, usage)
         if plan is None:
             return await reply(
@@ -193,13 +204,7 @@ async def respond(uid, message, emit):
             if getattr(plan, field):
                 state[field] = True
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
-        # A vague request is not consent to choose a dish, even if the model proposed one.
-        vague = not re.sub(
-            r"\b(please|me|can|you|i|am|hungry|want|order|give|send|get|something|anything|surprise|nice|good|tasty|delicious|food|with|some|kuch|accha|achha|do|bhi|chahiye)\b|[\s,]+",
-            "",
-            text,
-        )
-        if vague or plan.action == "clarify":
+        if plan.action == "clarify":
             return await reply("clarify", "Which dish or cuisine would you like?")
         if plan.action == "preview":
             return await show()
@@ -246,7 +251,7 @@ async def respond(uid, message, emit):
             plan.query.casefold(),
         ).strip()
         if dish_query:
-            filters["query"] = dish_query
+            filters["query"] = plan.query
         if plan.cuisine and (
             plan.cuisine.lower() in text or plan.cuisine == "Desserts" or dish_query
         ):

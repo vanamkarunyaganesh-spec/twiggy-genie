@@ -88,3 +88,10 @@ def test_request_limits_cannot_disappear_on_edit(url):
         assert "dairy" not in response["preview"]["items"][0]["allergens"]
         assert say(c, "make it ten")["kind"] == "blocked"
         assert say(c, "yes")["kind"] != "placed"
+
+
+def test_clarify_before_using_inference(url):
+    with client(url) as c:
+        result = say(c, "I am hungry")
+        assert result["kind"] == "clarify" and result["usage"]["model"] == "server"
+        assert "add_to_cart" not in result["tools"]
