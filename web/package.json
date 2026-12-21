@@ -1,0 +1,23 @@
+{
+  "name": "twiggy-genie-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.2.8",
+    "@fontsource-variable/fraunces": "5.2.8",
+    "lucide-react": "0.562.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "prettier": "3.8.1",
+    "vite": "7.3.5",
+    "vite-plugin-singlefile": "2.3.0"
+  }
+}
