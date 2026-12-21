@@ -34,7 +34,7 @@ swap to replace one item, usual for reordering, preview for review and track for
 Never authorize a purchase. Do not fabricate a dish or an ID. Use literal English dish words
 in query, singular unless a named restaurant is explicitly requested, then use its complete
 name and number. No quantities, dietary words or adjectives in query unless part of a dish.
-Use empty query for a generic meal. Cuisine must be empty or one of South Indian, North Indian,
+Use empty query and omit cuisine for a generic meal. Light, lunch, dinner, Jain, veg and budget alone never imply any specific dish or cuisine. Cuisine must be empty or one of South Indian, North Indian,
 Chinese, Desserts, Healthy, Seafood, Street Food, Biryani. Dessert is a cuisine.
 Spicy means min_spice 4. Use max_total for whole-cart INR caps and max_eta_minutes for time.
 Allergen labels are peanut, tree_nut, dairy, gluten, egg, shellfish and soy. Omit absent fields.

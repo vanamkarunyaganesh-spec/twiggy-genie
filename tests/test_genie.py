@@ -72,3 +72,19 @@ def test_pick_by_id(url):
         result = say(c, "Choose " + item["id"])
         assert result["preview"]["items"][0]["dish_id"] == item["id"]
         assert not c.get("orders").json()
+
+
+def test_vague_prompt_cannot_create_a_cart(url):
+    with client(url) as c:
+        answer = say(c, "Get me something tasty please")
+        assert answer["kind"] == "clarify" and answer["message"].count("?") == 1
+        assert not c.get("cart").json()["items"]
+        assert say(c, "anything nice")["kind"] == "guide"
+
+
+def test_request_limits_cannot_disappear_on_edit(url):
+    with client(url) as c:
+        response = say(c, "get me a dosa without dairy under 450")
+        assert "dairy" not in response["preview"]["items"][0]["allergens"]
+        assert say(c, "make it ten")["kind"] == "blocked"
+        assert say(c, "yes")["kind"] != "placed"

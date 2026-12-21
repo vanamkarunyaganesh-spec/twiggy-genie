@@ -193,7 +193,13 @@ async def respond(uid, message, emit):
             if getattr(plan, field):
                 state[field] = True
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
-        if plan.action == "clarify":
+        # A vague request is not consent to choose a dish, even if the model proposed one.
+        vague = not re.sub(
+            r"\b(please|me|can|you|i|am|hungry|want|order|give|send|get|something|anything|surprise|nice|good|tasty|delicious|food|with|some|kuch|accha|achha|do|bhi|chahiye)\b|[\s,]+",
+            "",
+            text,
+        )
+        if vague or plan.action == "clarify":
             return await reply("clarify", "Which dish or cuisine would you like?")
         if plan.action == "preview":
             return await show()
@@ -233,9 +239,17 @@ async def respond(uid, message, emit):
             )
             return await show()
         filters = {"min_spice": plan.min_spice, "max_spice": plan.max_spice}
-        if plan.query:
-            filters["query"] = plan.query
-        if plan.cuisine:
+        # A meal description is not a literal dish name. Keep its diet and price filters.
+        dish_query = re.sub(
+            r"\b(light|simple|healthy|generic|jain|veg|vegetarian|meal|food|lunch|breakfast|dinner|dairy.free)\b",
+            "",
+            plan.query.casefold(),
+        ).strip()
+        if dish_query:
+            filters["query"] = dish_query
+        if plan.cuisine and (
+            plan.cuisine.lower() in text or plan.cuisine == "Desserts" or dish_query
+        ):
             filters["cuisine"] = plan.cuisine
         named = re.search(r"\bfrom ([a-z ]+ \d+)\b", text)
         if named:

@@ -79,3 +79,21 @@ def test_search_notes(url):
         assert result.structuredContent["notes"]
 
     asyncio.run(contract(url, check))
+
+
+def test_search_with_tiny_profile_budget(url):
+    with client(url, budget=1) as user:
+
+        async def search():
+            async with (
+                httpx.AsyncClient(
+                    trust_env=False, headers={"Authorization": user.headers["Authorization"]}
+                ) as http,
+                streamable_http_client(url + "/mcp", http_client=http) as (read, write, _),
+                ClientSession(read, write) as session,
+            ):
+                await session.initialize()
+                result = await session.call_tool("search_restaurants", {})
+                assert "default budget" in result.structuredContent["notes"][0]
+
+        asyncio.run(search())
