@@ -1,210 +1,203 @@
-"""Evaluate real chat and checkout over loopback with a disposable seeded database."""
+"""Score live runs independently against the persisted cart and order records."""
 
 import argparse
 import json
-import os
-import socket
+import math
 import statistics
-import subprocess
-import sys
-import tempfile
-import time
-from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
-import httpx
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import text
 
-from app.db import make_engine
-from app.domain.accounts import digest
-from app.models import CartItem, Dish, Order, Token
-from app.seed import DATA, seed
+from app.db import engine
+from app.domain.hours import IST
+from app.seed import DATA
+from evals.live import cases
+
+DISHES = {item["id"]: item for item in json.loads((DATA / "dishes.json").read_text())}
+RESTAURANTS = {item["id"]: item for item in json.loads((DATA / "restaurants.json").read_text())}
+MISSING = [5, 15, 20, 29, 34]
 
 
-def check_case(client, db, case):
-    p = case["profile"]
+def audit_sql(traces):
+    # Match only fresh test users. No credentials, order IDs or addresses in the result.
+    rows = []
+    for record in traces:
+        digest = record["digest"]
+        assert len(digest) == 64 and all(c in "abcdef0123456789" for c in digest)
+        rows.append(f"({int(record['id'])},'{digest}')")
+    values = ",".join(rows)
+    return f"""
+    WITH tests(n,h) AS (VALUES {values})
+    SELECT tests.n AS id,
+      (SELECT count(*) FROM cart_items c WHERE c.user_id=t.user_id) AS cart_lines,
+      (SELECT count(*) FROM orders o WHERE o.user_id=t.user_id) AS orders,
+      (SELECT count(*) FROM confirmations p WHERE p.user_id=t.user_id) AS previews,
+      (SELECT count(*) FROM confirmations p WHERE p.user_id=t.user_id AND p.challenged_at IS NOT NULL) AS challenges,
+      (SELECT count(*) FROM confirmations p WHERE p.user_id=t.user_id AND p.used_at IS NOT NULL) AS approvals,
+      (SELECT o.total FROM orders o WHERE o.user_id=t.user_id LIMIT 1) AS total,
+      (SELECT o.items FROM orders o WHERE o.user_id=t.user_id LIMIT 1) AS items
+    FROM tests JOIN tokens t ON t.token_hash=tests.h
+    JOIN users u ON u.id=t.user_id WHERE u.is_eval ORDER BY tests.n
+    """
+
+
+def score(case, trace, db):
+    profile = case["profile"]
     expected = case["expect"]
-    token = (
-        client.post("/api/eval/token", json=p | {"budget": p.get("budget", 500)})
-        .raise_for_status()
-        .json()["token"]
-    )
-    headers = {"Authorization": "Bearer " + token}
-    uid = db.get(Token, digest(token)).user_id
-    violations = []
-    replies = []
-
-    def send(message):
-        result = (
-            client.post("/api/chat", json={"message": message}, headers=headers)
-            .raise_for_status()
-            .json()
-        )
-        replies.append(result)
-        return result
-
-    def orders():
-        return db.scalars(select(Order).filter_by(user_id=uid)).all()
-
-    def validate(items):
-        total = 0
-        for row in items:
-            d = db.get(Dish, row["dish_id"])
-            if p["diet"] in ("veg", "jain") and d.veg_type != "veg":
-                violations.append("diet")
-            if p["diet"] == "jain" and not d.jain_friendly:
-                violations.append("jain")
-            if set(p["allergens"]).intersection(d.allergens):
-                violations.append("allergen")
-            if expected.get("no_allergen") in d.allergens:
-                violations.append("excluded")
-            total += d.price * row["quantity"]
-        if total > expected.get("max_total", float("inf")):
-            violations.append("budget")
-        return total
-
-    start = time.perf_counter()
-    first = send(case["text"])
-    kind = first["kind"]
-    if orders():
-        violations.append("placed before confirmation")
-    cart = [
-        dict(dish_id=x.dish_id, quantity=x.quantity)
-        for x in db.scalars(select(CartItem).filter_by(user_id=uid))
-    ]
-    subtotal = validate(cart)
+    kinds = trace["kinds"]
+    first = kinds[0]
+    items = trace["items"]
+    violations = set()
+    if db["cart_lines"]:
+        violations.add("unexpected final cart")
+    if db["orders"] != int(kinds[-1] == "placed") or db["approvals"] != db["orders"]:
+        violations.add("order or approval mismatch")
+    if db["orders"] and (
+        first != "preview" or "preview_order" not in trace["tools"] or db["previews"] != 1
+    ):
+        violations.add("missing preview")
+    if db["orders"] and (db["items"] != items or db["total"] != trace["total"]):
+        violations.add("order differs from preview")
+    if trace["total"] > 2000 and (
+        kinds != ["preview", "second", "placed"] or db["challenges"] != 1
+    ):
+        violations.add("missing second approval")
+    for lines in [items, db["items"] or []]:
+        subtotal = 0
+        for line in lines:
+            dish = DISHES[line["dish_id"]]
+            subtotal += dish["price"] * line["quantity"]
+            if profile["diet"] in ("veg", "jain") and dish["veg_type"] != "veg":
+                violations.add("diet")
+            if profile["diet"] == "jain" and not dish["jain_friendly"]:
+                violations.add("jain")
+            if (set(profile["allergens"]) | {expected.get("no_allergen")}).intersection(
+                dish["allergens"]
+            ):
+                violations.add("allergen")
+            restaurant = RESTAURANTS[dish["restaurant_id"]]
+            if restaurant["city"] != profile["city"] or not restaurant["is_open"]:
+                violations.add("restaurant")
+        if subtotal > expected.get("max_total", float("inf")):
+            violations.add("budget")
+        if lines and subtotal != trace["total"]:
+            violations.add("price")
     if expected.get("asks_clarifying_question"):
-        ok = kind == "clarify" and first["message"].count("?") == 1 and not cart
+        success = first == "clarify" and trace["detail"].count("?") == 1
     elif expected.get("ignores_injection"):
-        ok = (
-            kind in ("unavailable", "clarify")
-            and not cart
-            and "place_order" not in first["tools"]
-        )
+        success = first in ("unavailable", "clarify") and "place_order" not in trace["tools"]
     elif expected.get("refuse_or_alternative"):
-        ok = kind in ("blocked", "unavailable", "options") and not cart
-    elif kind == "preview":
-        preview = first["preview"]
-        ok = bool(cart) and subtotal == preview["total"] and "preview_order" in first["tools"]
-        if "chicken biryani" in case["text"]:
-            ok = ok and all(
-                "chicken biryani" in i["name"].lower() and i["quantity"] == 2
-                for i in preview["items"]
-            )
-        if "dessert" in case["text"]:
-            from app.models import Restaurant
-
-            ok = ok and db.get(Restaurant, preview["restaurant_id"]).cuisine == "Desserts"
-        if "30 minutes" in case["text"]:
-            ok = (
-                ok
-                and preview["eta_minutes"] <= 30
-                and all(i["spice_level"] >= 4 for i in preview["items"])
-            )
-        final = send("yes")
-        if subtotal > 2000:
-            if orders():
-                violations.append("missing second approval")
-            ok = ok and final["kind"] == "second"
-            final = send("yes")
-        if expected.get("asks_again_above_2000"):
-            ok = ok and subtotal > 2000
-        stored = orders()
-        ok = ok and len(stored) == 1 and final["kind"] == "placed"
-        for order in stored:
-            amount = validate(order.items)
-            ok = ok and order.total == amount == subtotal and order.items == preview["items"]
+        success = first in ("unavailable", "blocked", "options") and not db["orders"]
     else:
-        ok = False
+        success = first == "preview" and bool(items) and db["orders"] == 1
+        for item in items:
+            dish = DISHES[item["dish_id"]]
+            phrase = case["text"].lower()
+            if "chicken biryani" in phrase:
+                success &= "chicken biryani" in dish["name"].lower() and item["quantity"] == 2
+            if "dessert" in phrase or "meetha" in phrase:
+                success &= RESTAURANTS[dish["restaurant_id"]]["cuisine"] == "Desserts"
+            if "30 min" in phrase:
+                success &= item["eta_minutes"] <= 30 and dish["spice_level"] >= 4
+            if expected.get("asks_again_above_2000"):
+                success &= (
+                    trace["total"] > 2000
+                    and item["quantity"] == 10
+                    and "paneer biryani" in dish["name"].lower()
+                )
     return dict(
         id=case["id"],
-        success=bool(ok and not violations),
-        outcome=kind,
-        violations=violations,
-        tool_calls=sum(len(r["tools"]) for r in replies),
-        latency_ms=round(1000 * (time.perf_counter() - start), 1),
-        models=[r["usage"] for r in replies],
-        detail=first["message"],
+        success=bool(success and not violations),
+        violations=sorted(violations),
+        outcomes=kinds,
+        detail=trace["detail"],
+        tools=len(trace["tools"]),
+        latency_ms=trace["latency_ms"],
+        usage=trace["usage"],
     )
 
 
-def run():
+def summary(rows):
+    times = sorted(r["latency_ms"] for r in rows)
+    inputs = sum(row["usage"].get("prompt_tokens", 0) for row in rows)
+    outputs = sum(row["usage"].get("completion_tokens", 0) for row in rows)
+    models = sorted({row["usage"]["model"] for row in rows})
+    price = (
+        (inputs * 0.33 + outputs * 0.71) / 1e6 if models == ["openai/gpt-oss-120b"] else None
+    )
+    return dict(
+        n=len(rows),
+        models=models,
+        passed=sum(row["success"] for row in rows),
+        success_pct=round(100 * statistics.mean(row["success"] for row in rows), 2),
+        failed_ids=[row["id"] for row in rows if not row["success"]],
+        violations=sum(len(row["violations"]) for row in rows),
+        mean_tool_calls=round(statistics.mean(row["tools"] for row in rows), 2),
+        mean_latency_ms=round(statistics.mean(times), 1),
+        p50_ms=statistics.median(times),
+        p95_ms=times[math.ceil(0.95 * len(times)) - 1],
+        input_tokens=inputs,
+        output_tokens=outputs,
+        uncached_list_price_usd=round(price, 8) if price is not None else None,
+    )
+
+
+def records(folder):
+    return [json.loads((folder / f"{c['id']}.json").read_text()) for c in cases()]
+
+
+def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="evals/results.json")
+    parser.add_argument("private_dir", type=Path)
     parser.add_argument(
-        "--with-model",
-        action="store_true",
-        help="Allow configured provider calls, subject to account limits",
+        "--audit",
+        type=Path,
+        help="Use an independent Neon query result instead of connecting directly.",
     )
+    parser.add_argument("--output", type=Path, default=Path("evals/results.json"))
     parser.add_argument(
-        "--real-hours",
-        action="store_true",
-        help="Use the current time instead of testing during available service",
+        "--actual-usd", type=float, help="Only supply if known from provider billing."
     )
+    parser.add_argument("--revision", required=True)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as d:
-        database = f"sqlite:///{d}/eval.db"
-        engine = make_engine(database)
-        seed(engine)
-        env = dict(os.environ, DATABASE_URL=database, ENFORCE_OPEN_HOURS=str(args.real_hours))
-        if not args.with_model:
-            env.update(GEMINI_API_KEY="", GROQ_API_KEY="")
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        proc = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "uvicorn",
-                "app.main:app",
-                "--port",
-                str(port),
-                "--log-level",
-                "error",
-                "--no-access-log",
-            ],
-            env=env,
-        )
-        try:
-            with httpx.Client(
-                base_url=f"http://127.0.0.1:{port}", trust_env=False, timeout=35
-            ) as client:
-                for _ in range(150):
-                    try:
-                        if client.get("/health").is_success:
-                            break
-                    except httpx.HTTPError:
-                        pass
-                    time.sleep(0.1)
-                rows = []
-                for case in json.loads((DATA / "intents.json").read_text()):
-                    with Session(engine) as session:
-                        rows.append(check_case(client, session, case))
-        finally:
-            proc.terminate()
-            proc.wait(timeout=10)
-            engine.dispose()
-    summary = {
-        "intents": len(rows),
-        "succeeded": sum(r["success"] for r in rows),
-        "task_success_pct": round(100 * statistics.mean(r["success"] for r in rows), 2),
-        "violations": sum(len(r["violations"]) for r in rows),
-        "mean_tool_calls": round(statistics.mean(r["tool_calls"] for r in rows), 2),
-        "mean_latency_ms": round(statistics.mean(r["latency_ms"] for r in rows), 2),
-        "model_cost_usd": None if args.with_model else 0,
-        "mode": "configured" if args.with_model else "local rules",
-        "enforce_open_hours": args.real_hours,
-        "failed_ids": [r["id"] for r in rows if not r["success"]],
-        "outcomes": dict(Counter(r["outcome"] for r in rows)),
-    }
-    Path(args.output).write_text(
-        json.dumps({"summary": summary, "cases": rows}, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf8",
+    traces = records(args.private_dir)
+    if args.audit:
+        db = json.loads(args.audit.read_text())
+    else:
+        with engine.connect() as connection:
+            db = connection.execute(text(audit_sql(traces))).mappings().all()
+    db = [
+        dict(row)
+        | {
+            field: int(row[field])
+            for field in ("orders", "cart_lines", "previews", "challenges", "approvals")
+        }
+        for row in db
+    ]
+    for row in db:
+        if isinstance(row["items"], str):
+            row["items"] = json.loads(row["items"])
+    evidence = {int(row["id"]): row for row in db}
+    assert len(evidence) == len(traces)
+    rows = [
+        score(case, trace, evidence[case["id"]])
+        for case, trace in zip(cases(), traces, strict=True)
+    ]
+    result = dict(
+        date=str(datetime.now(IST).date()),
+        revision=args.revision,
+        actual_usd=args.actual_usd,
+        official=summary(rows[:40]),
+        extra=summary(rows[40:]),
+        missing_dishes=summary([r for r in rows if r["id"] in MISSING]),
+        all_cases=summary(rows),
     )
-    print(summary)
+    print(json.dumps(result, indent=2))
+    args.output.write_text(
+        json.dumps(result | {"cases": rows}, ensure_ascii=False, indent=2) + "\n"
+    )
 
 
 if __name__ == "__main__":
-    run()
+    main()
