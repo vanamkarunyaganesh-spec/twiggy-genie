@@ -1,0 +1,9 @@
+fastapi
+sqlalchemy>=2.0,<2.1
+psycopg[binary]
+pydantic-settings
+pytest
+ruff
+httpx
+uvicorn
+tzdata
