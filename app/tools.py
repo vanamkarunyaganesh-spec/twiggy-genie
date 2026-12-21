@@ -46,6 +46,11 @@ class AuthenticatedMCP:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        if scope["path"] not in ("/mcp", "/mcp/"):
+            return await JSONResponse({"detail": "Not Found"}, status_code=404)(
+                scope, receive, send
+            )
+        scope = dict(scope, path="/mcp", raw_path=b"/mcp")
         request = Request(scope)
         kind, _, token = request.headers.get("authorization", "").partition(" ")
         try:

@@ -11,3 +11,15 @@ def test_frontend_build(url):
     assert home.status_code == 200
     assert 'id="root"' in home.text
     assert httpx.get(url + "/health", trust_env=False).json() == {"status": "ok"}
+
+
+def test_discovery(url):
+    with httpx.Client(base_url=url, trust_env=False) as client:
+        for path in [
+            "/.well-known/oauth-authorization-server",
+            "/.well-known/oauth-protected-resource/mcp",
+            "/api/nope",
+        ]:
+            assert client.get(path).status_code == 404
+        for path in ["/mcp", "/mcp/"]:
+            assert client.post(path).status_code == 401
