@@ -20,7 +20,7 @@ from app.domain import orders as o
 from app.domain.accounts import RuleError, identify
 
 hosts = ["localhost:*", "127.0.0.1:*", "[::1]:*", "testserver", "localhost", "127.0.0.1"]
-origins = ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"]
+origins = ["https://claude.ai", "http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"]
 if settings.render_external_hostname:
     hosts.append(settings.render_external_hostname)
     origins.append("https://" + settings.render_external_hostname)

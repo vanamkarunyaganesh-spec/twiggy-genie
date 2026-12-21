@@ -32,3 +32,10 @@ def test_unknown_arguments(url):
         )
 
     asyncio.run(contract(url, check))
+
+
+def test_claude_origin(url):
+    async def check(session):
+        assert len((await session.list_tools()).tools) == 8
+
+    asyncio.run(contract(url, check, "https://claude.ai"))
