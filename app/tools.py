@@ -50,7 +50,28 @@ class TwiggyMCP(FastMCP):
                     }
                 )
             )
-        return await super().call_tool(name, arguments)
+        try:
+            return await super().call_tool(name, arguments)
+        except ToolError as exc:
+            # FastMCP wraps exceptions. Only pass through our own safe messages.
+            cause = exc
+            while cause is not None:
+                if isinstance(cause, RuleError):
+                    raise ToolError(json.dumps(cause.data, ensure_ascii=False)) from None
+                if isinstance(cause, ValidationError):
+                    break
+                cause = cause.__cause__
+            if isinstance(cause, ValidationError):
+                error = RuleError(
+                    "INVALID_INPUT",
+                    "Invalid tool arguments.",
+                    "Check types, limits and allowed values in tools/list.",
+                )
+            else:
+                error = RuleError(
+                    "TOOL_FAILED", "Tool could not complete.", "Check the cart before retrying."
+                )
+            raise ToolError(json.dumps(error.data)) from None
 
 
 server = TwiggyMCP(
@@ -179,12 +200,7 @@ async def execute(schema, fn, *args, **kwargs):
         with Session(engine) as db:
             return schema.model_validate(fn(db, actor.get(), *args, **kwargs))
 
-    try:
-        return await asyncio.to_thread(work)
-    except RuleError as exc:
-        raise ValueError(json.dumps(exc.data, ensure_ascii=False)) from exc
-    except ValidationError as exc:
-        raise ValueError("INVALID_INPUT: Check the requested filters or allergens.") from exc
+    return await asyncio.to_thread(work)
 
 
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)

@@ -52,3 +52,21 @@ def test_tool_documentation(url):
             )
 
     asyncio.run(contract(url, check))
+
+
+def test_clean_errors(url):
+    import json
+
+    async def check(session):
+        for name, args, code in [
+            ("add_to_cart", {"dish_id": "bad"}, "INVALID_INPUT"),
+            ("place_order", {}, "INVALID_INPUT"),
+            ("preview_order", {"max_total": -1}, "INVALID_INPUT"),
+            ("preview_order", {}, "CART_EMPTY"),
+        ]:
+            result = await session.call_tool(name, args)
+            assert result.isError
+            data = json.loads(result.content[0].text)
+            assert set(data) == {"code", "message", "hint"} and data["code"] == code
+
+    asyncio.run(contract(url, check))
