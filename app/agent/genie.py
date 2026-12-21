@@ -97,14 +97,19 @@ async def respond(uid, message, emit):
         if text in YES:
             if not pending:
                 return await reply("clarify", "Which dish would you like to preview first?")
-            if state.get("high") and not ack:
+            try:
+                result = await call(
+                    "place_order", confirmation_id=pending, confirm_high_value=ack
+                )
+            except ToolError as exc:
+                if "HIGH_VALUE_CONFIRMATION_REQUIRED" not in str(exc):
+                    raise
                 return await reply(
                     "second",
                     "This order is above ₹2,000. Confirm a second time to place it?",
                     pending,
                     True,
                 )
-            result = await call("place_order", confirmation_id=pending, confirm_high_value=ack)
             state.clear()
             return await reply(
                 "placed",

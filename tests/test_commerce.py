@@ -156,9 +156,23 @@ async def mcp_flow(url, auth):
         p = await call("preview_order")
         assert p["needs_high_value"]
         args = {"confirmation_id": p["confirmation_id"]}
+        first = await s.call_tool("place_order", args | {"confirm_high_value": True})
+        assert first.isError and "HIGH_VALUE_CONFIRMATION_REQUIRED" in first.content[0].text
         assert (await s.call_tool("place_order", args)).isError
         placed = await call("place_order", **args, confirm_high_value=True)
         assert (await call("track_order", order_id=placed["order_id"]))["status"] == "PLACED"
         assert (await call("cancel_order", order_id=placed["order_id"]))[
             "status"
         ] == "CANCELLED"
+
+
+def test_first_call_cannot_skip_challenge(url):
+    with client(url, budget=5000) as user:
+        user.post("cart", json={"dish_id": "D0001", "quantity": 10}).raise_for_status()
+        preview = user.post("orders/preview", json={}).json()
+        args = {"confirmation_id": preview["confirmation_id"], "confirm_high_value": True}
+        result = user.post("orders", json=args)
+        assert result.status_code == 400
+        assert result.json()["code"] == "HIGH_VALUE_CONFIRMATION_REQUIRED"
+        assert user.get("orders").json() == []
+        assert user.post("orders", json=args).json()["total"] == 3430

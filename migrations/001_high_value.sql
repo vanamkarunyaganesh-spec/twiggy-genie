@@ -1,0 +1,1 @@
+ALTER TABLE confirmations ADD COLUMN IF NOT EXISTS challenged_at TIMESTAMPTZ;

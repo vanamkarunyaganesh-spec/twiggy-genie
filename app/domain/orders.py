@@ -239,7 +239,11 @@ def place(db, uid, data):
     )
     if c.total != current["total"] or c.items != current["items"]:
         raise RuleError("CART_CHANGED", "Menu details changed. Preview again.")
-    if c.needs_high_value and not data.confirm_high_value:
+    if c.needs_high_value and (not c.challenged_at or not data.confirm_high_value):
+        # Persist the first challenge under the same cart lock, even if true was sent.
+        if not c.challenged_at:
+            c.challenged_at = now()
+            db.commit()
         raise RuleError(
             "HIGH_VALUE_CONFIRMATION_REQUIRED",
             "Total exceeds ₹2,000.",

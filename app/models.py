@@ -100,6 +100,7 @@ class Confirmation(Base):
     max_total: Mapped[int | None]
     exclude_allergens: Mapped[list] = mapped_column(default=list)
     needs_high_value: Mapped[bool]
+    challenged_at: Mapped[datetime | None]
     expires_at: Mapped[datetime]
     used_at: Mapped[datetime | None]
 
