@@ -3,7 +3,9 @@
 import asyncio
 import json
 from contextvars import ContextVar
-from typing import Literal
+from typing import Literal, Annotated
+from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from fastapi import HTTPException
 from mcp.server.fastmcp import FastMCP
@@ -185,18 +187,45 @@ async def execute(schema, fn, *args, **kwargs):
         raise ValueError("INVALID_INPUT: Check the requested filters or allergens.") from exc
 
 
-@server.tool()
+READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+CHANGE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False)
+
+
+@server.tool(annotations=READ)
 async def search_restaurants(
-    query: str = "",
-    cuisine: str | None = None,
-    veg_only: bool = False,
-    max_price: int | None = None,
-    min_rating: float = 0,
-    max_eta_minutes: int | None = None,
-    min_spice: int = 0,
-    max_spice: int = 5,
-    exclude_allergens: list[str] | None = None,
-    limit: int = 5,
+    query: Annotated[
+        str,
+        Field(
+            description="Dish words, cuisine, or a multiword restaurant name. Leave empty for any dish."
+        ),
+    ] = "",
+    cuisine: Annotated[
+        str | None,
+        Field(description="Exact restaurant cuisine such as South Indian or Chinese."),
+    ] = None,
+    veg_only: Annotated[
+        bool,
+        Field(description="Further restrict to vegetarian food. Cannot weaken the profile."),
+    ] = False,
+    max_price: Annotated[
+        int | None, Field(description="Maximum INR per dish. Defaults to profile budget.")
+    ] = None,
+    min_rating: Annotated[
+        float, Field(description="Lowest restaurant rating, from 0 to 5.")
+    ] = 0,
+    max_eta_minutes: Annotated[
+        int | None, Field(description="Maximum prep plus travel in minutes.")
+    ] = None,
+    min_spice: Annotated[int, Field(description="Lowest spice level from 0 to 5.")] = 0,
+    max_spice: Annotated[int, Field(description="Highest spice level from 0 to 5.")] = 5,
+    exclude_allergens: Annotated[
+        list[str] | None,
+        Field(
+            description="Extra exclusions for this request. Carry through checkout. Supported labels are peanut, tree_nut, dairy, gluten, egg, soy and shellfish."
+        ),
+    ] = None,
+    limit: Annotated[int, Field(description="Restaurant count from 1 to 20.")] = 5,
 ) -> Results:
     """Find open places in your city. Query matches dish or restaurant. Prices in INR, spice 0–5, limit 1–20."""
     return await execute(
@@ -215,20 +244,52 @@ async def search_restaurants(
     )
 
 
-@server.tool()
-async def get_menu(restaurant_id: str, exclude_allergens: list[str] | None = None) -> Menu:
+@server.tool(annotations=READ)
+async def get_menu(
+    restaurant_id: Annotated[
+        str, Field(description="Restaurant ID returned by search, for example R001.")
+    ],
+    exclude_allergens: Annotated[
+        list[str] | None,
+        Field(
+            description="Extra exclusions for this request. Carry through checkout. Supported labels are peanut, tree_nut, dairy, gluten, egg, soy and shellfish."
+        ),
+    ] = None,
+) -> Menu:
     """Inspect all dishes and their eligibility. Never add a blocked dish."""
     return await execute(Menu, o.menu, restaurant_id, exclude_allergens)
 
 
-@server.tool()
+@server.tool(annotations=CHANGE)
 async def add_to_cart(
-    dish_id: str,
-    quantity: StrictInt = 1,
-    mode: Literal["add", "set"] = "add",
-    replace_cart: StrictBool = False,
-    exclude_allergens: list[str] | None = None,
-    max_total: int | None = None,
+    dish_id: Annotated[
+        str, Field(description="Exact menu ID such as D0001. Names may repeat.")
+    ],
+    quantity: Annotated[
+        StrictInt, Field(description="Units to add or set, 1 to 100. Set zero to remove.")
+    ] = 1,
+    mode: Annotated[
+        Literal["add", "set"],
+        Field(description="Increment with add or assign an absolute quantity with set."),
+    ] = "add",
+    replace_cart: Annotated[
+        StrictBool,
+        Field(
+            description="Clear the previous cart only after the user requests a replacement."
+        ),
+    ] = False,
+    exclude_allergens: Annotated[
+        list[str] | None,
+        Field(
+            description="Extra exclusions for this request. Carry through checkout. Supported labels are peanut, tree_nut, dairy, gluten, egg, soy and shellfish."
+        ),
+    ] = None,
+    max_total: Annotated[
+        int | None,
+        Field(
+            description="Must carry the user’s stated budget in INR for the whole cart, including retries and preview."
+        ),
+    ] = None,
 ) -> CartResult:
     """Add a dish by ID. Set zero to remove. Replace clears the whole cart, so ask first. Supply any explicit total cap."""
     return await execute(
@@ -245,15 +306,26 @@ async def add_to_cart(
     )
 
 
-@server.tool()
+@server.tool(annotations=READ)
 async def view_cart() -> CartResult:
     """Return your current items, prices and estimated time."""
     return await execute(CartResult, o.contents)
 
 
-@server.tool()
+@server.tool(annotations=WRITE)
 async def preview_order(
-    max_total: int | None = None, exclude_allergens: list[str] | None = None
+    max_total: Annotated[
+        int | None,
+        Field(
+            description="Must carry the user’s stated budget in INR for the whole cart, including retries and preview."
+        ),
+    ] = None,
+    exclude_allergens: Annotated[
+        list[str] | None,
+        Field(
+            description="Extra exclusions for this request. Carry through checkout. Supported labels are peanut, tree_nut, dairy, gluten, egg, soy and shellfish."
+        ),
+    ] = None,
 ) -> Preview:
     """Check the full cart. Show items, total and ETA, then await explicit approval. Preview lasts five minutes."""
     return await execute(
@@ -263,9 +335,20 @@ async def preview_order(
     )
 
 
-@server.tool()
+@server.tool(annotations=CHANGE)
 async def place_order(
-    confirmation_id: str, confirm_high_value: StrictBool = False
+    confirmation_id: Annotated[
+        str,
+        Field(
+            description="Single-use confirmation from the latest preview for this user, valid for five minutes."
+        ),
+    ],
+    confirm_high_value: Annotated[
+        StrictBool,
+        Field(
+            description="Only true after the server challenge and a second explicit user approval above INR 2000."
+        ),
+    ] = False,
 ) -> OrderResult:
     """Only after user approval. Over INR 2000, get a second approval before setting confirm_high_value."""
     return await execute(
@@ -275,13 +358,21 @@ async def place_order(
     )
 
 
-@server.tool()
-async def track_order(order_id: str) -> OrderResult:
+@server.tool(annotations=READ)
+async def track_order(
+    order_id: Annotated[
+        str, Field(description="Order ID from a successful place_order response.")
+    ],
+) -> OrderResult:
     """Check your order's current stage."""
     return await execute(OrderResult, o.track, order_id)
 
 
-@server.tool()
-async def cancel_order(order_id: str) -> OrderResult:
+@server.tool(annotations=CHANGE)
+async def cancel_order(
+    order_id: Annotated[
+        str, Field(description="Order ID from a successful place_order response.")
+    ],
+) -> OrderResult:
     """Cancel your order while PLACED or ACCEPTED."""
     return await execute(OrderResult, o.track, order_id, True)

@@ -39,3 +39,16 @@ def test_claude_origin(url):
         assert len((await session.list_tools()).tools) == 8
 
     asyncio.run(contract(url, check, "https://claude.ai"))
+
+
+def test_tool_documentation(url):
+    async def check(session):
+        for tool in (await session.list_tools()).tools:
+            assert tool.annotations.readOnlyHint == (
+                tool.name in {"search_restaurants", "get_menu", "view_cart", "track_order"}
+            )
+            assert all(
+                field.get("description") for field in tool.inputSchema["properties"].values()
+            )
+
+    asyncio.run(contract(url, check))
