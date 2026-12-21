@@ -1,0 +1,8 @@
+.git
+.env*
+**/__pycache__
+**/node_modules
+**/dist
+*.db*
+.venv
+web/sample.json
