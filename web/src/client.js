@@ -55,3 +55,26 @@ export function cartRows(result) {
     },
   }));
 }
+
+// Proxies can close a long-lived stream. Each new GET starts with the current stage.
+// Only reconnect this read-only request, never a chat, checkout or cart mutation.
+export async function trackEvents(connect, onOrder, signal, retryMs = 2000) {
+  let finished = false;
+  for (let attempt = 0; attempt < 6 && !signal.aborted; attempt++) {
+    try {
+      const response = await connect();
+      await readEvents(response, (order) => {
+        if (signal.aborted || finished) return;
+        onOrder(order);
+        finished = ["CANCELLED", "DELIVERED"].includes(order.status);
+      });
+    } catch {
+      if (signal.aborted) return;
+    }
+    if (finished || signal.aborted) return;
+    if (attempt < 5)
+      await new Promise((resolve) => setTimeout(resolve, retryMs));
+  }
+  if (!signal.aborted)
+    throw Error("Tracking paused. Tap Track order for an update.");
+}

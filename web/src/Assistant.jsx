@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { ArrowUp, Sparkles, ShoppingBag, Bike, ArrowRight } from "lucide-react";
 import { total } from "./catalogue";
-import { apiData, readEvents, request } from "./client";
+import { apiData, readEvents, request, trackEvents } from "./client";
 
 export function Account({ profile, logged }) {
   const [signup, setSignup] = useState(false);
@@ -89,22 +89,22 @@ export function useGenie(session, refresh) {
   useEffect(() => {
     if (!order || ["DELIVERED", "CANCELLED"].includes(order.status)) return;
     const controller = new AbortController();
-    request(
-      "orders/" + order.order_id + "/events",
-      null,
-      "GET",
+    trackEvents(
+      () =>
+        request(
+          "orders/" + order.order_id + "/events",
+          null,
+          "GET",
+          controller.signal,
+        ),
+      setOrder,
       controller.signal,
-    )
-      .then((response) => readEvents(response, setOrder))
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setMessages((rows) => [
-            ...rows,
-            { message: "Tracking paused. Tap Track order for an update." },
-          ]);
-      });
+    ).catch((error) => {
+      if (!controller.signal.aborted)
+        setMessages((rows) => [...rows, { message: error.message }]);
+    });
     return () => controller.abort();
-  }, [order?.order_id, order?.status === "CANCELLED"]);
+  }, [order?.order_id, ["CANCELLED", "DELIVERED"].includes(order?.status)]);
   async function send(value) {
     const message = value.trim();
     if (!message || sending.current) return;

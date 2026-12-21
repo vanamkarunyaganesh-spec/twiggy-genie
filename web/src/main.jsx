@@ -40,6 +40,7 @@ import {
   total,
 } from "./catalogue";
 import "./style.css";
+import initialPicks from "./picks.json";
 
 import { Account, Conversation, useGenie } from "./Assistant";
 import { apiData, cartRows } from "./client";
@@ -294,6 +295,10 @@ function App() {
     [page, setPage] = useState(0),
     [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  // Existing sessions must load their own preferences before showing any dishes.
+  const [restoring, setRestoring] = useState(() =>
+    Boolean(sessionStorage.getItem("twiggy-token")),
+  );
   const results = useRef(null);
   const close = () => {
     setPanel("");
@@ -326,26 +331,33 @@ function App() {
     if (message) genie.send(message);
   }
   useEffect(() => {
-    if (!sessionStorage.getItem("twiggy-token")) return;
+    if (!restoring) return;
     apiData("profile")
       .then((p) => {
         setProfile(p);
+        setRestoring(false);
         refresh();
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => {
+        setError(e.message);
+        if (!sessionStorage.getItem("twiggy-token")) setRestoring(false);
+      });
     apiData("orders")
       .then((orders) => genie.setOrder(orders[0] || null))
       .catch(() => {});
-  }, []);
+  }, [restoring, retry]);
   const f = browseFilters(query, profile);
   // Do not render the previous request while new preferences are being applied.
   const currentKey = JSON.stringify([query, profile, surprise, retry]);
   const [loadedKey, setLoadedKey] = useState(null);
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (restoring) return;
     const controller = new AbortController();
     const filters = browseFilters(query, profile);
     async function load() {
-      setStatus("Finding dishes…");
+      setLoading(true);
+      setStatus("");
       setItems([]);
       setPage(0);
       try {
@@ -360,13 +372,14 @@ function App() {
         );
         setStatus("");
       } catch {
-        if (!controller.signal.aborted)
-          setStatus("Catalogue unavailable. Check the API connection.");
+        if (!controller.signal.aborted) setStatus("Couldn’t load the menu");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
     load();
     return () => controller.abort();
-  }, [query, profile, surprise, retry]);
+  }, [query, profile, surprise, retry, restoring]);
   useEffect(() => {
     if (panel !== "Menu") return;
     const controller = new AbortController();
@@ -455,11 +468,21 @@ function App() {
     setDetail(d);
     setPanel("Dish details");
   }
-  const shown = onlySaved
-    ? saved.filter((d) => d.restaurant.city === profile.city)
-    : loadedKey === currentKey
-      ? items
-      : [];
+  const showPicks =
+    loading &&
+    !restoring &&
+    !onlySaved &&
+    !query &&
+    !surprise &&
+    profile === defaults &&
+    !sessionStorage.getItem("twiggy-token");
+  const shown = showPicks
+    ? initialPicks
+    : onlySaved
+      ? saved.filter((d) => d.restaurant.city === profile.city)
+      : loadedKey === currentKey
+        ? items
+        : [];
   const count = cart.reduce((n, d) => n + d.quantity, 0);
   const active = profile.diet !== "nonveg" || profile.allergens.length > 0;
   const pref = active
@@ -699,30 +722,48 @@ function App() {
               />
             ))}
           </div>
-          {shown.length === 0 && (
-            <div className="empty">
-              <Search />
-              <h3>
-                {onlySaved
-                  ? "No saved dishes here yet"
-                  : status || "No matching dishes"}
-              </h3>
-              <p>
-                {onlySaved
-                  ? "Use the heart on a dish to save it for this session."
-                  : "Try a dish name or change your filters. Restaurants may also be closed."}
-              </p>
-              <button
-                className="reset"
-                onClick={() => {
-                  setRetry(retry + 1);
-                  search("");
-                }}
-              >
-                Back to picks <ArrowRight />
-              </button>
-            </div>
+          {loading && !onlySaved && !(restoring && error) && (
+            <p className="menu-loading" role="status">
+              {restoring
+                ? "Loading your preferences…"
+                : showPicks
+                  ? "Checking availability and loading the full menu…"
+                  : "Finding dishes…"}
+            </p>
           )}
+          {shown.length === 0 &&
+            (onlySaved || !loading || (restoring && error)) && (
+              <div className="empty">
+                <Search />
+                <h3>
+                  {onlySaved
+                    ? "No saved dishes here yet"
+                    : restoring
+                      ? "Couldn’t load your preferences"
+                      : status || "No matching dishes"}
+                </h3>
+                <p>
+                  {onlySaved
+                    ? "Use the heart on a dish to save it for this session."
+                    : status || restoring
+                      ? "The server may still be starting up."
+                      : "Try a dish name or change your filters. Restaurants may also be closed."}
+                </p>
+                <button
+                  className="reset"
+                  onClick={() => {
+                    setError("");
+                    setRetry(retry + 1);
+                    if (onlySaved || (!status && !restoring)) search("");
+                  }}
+                >
+                  {!onlySaved && (status || restoring)
+                    ? "Try again"
+                    : "Back to picks"}{" "}
+                  <ArrowRight />
+                </button>
+              </div>
+            )}
           <footer>
             <Info />
             Live menus · Simulated orders · Illustrative food photos

@@ -1223,3 +1223,10 @@ footer {
     width: 15px;
   }
 }
+
+.menu-loading {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.93rem;
+  padding: 1rem;
+}

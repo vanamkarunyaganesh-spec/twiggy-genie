@@ -1,0 +1,94 @@
+[
+  {
+    "id": "D0694",
+    "name": "Hyderabadi Chicken Biryani (Combo)",
+    "veg_type": "nonveg",
+    "jain_friendly": false,
+    "spice_level": 3,
+    "price": 409,
+    "allergens": [],
+    "prep_minutes": 30,
+    "rating": 4.9,
+    "eta_minutes": 60,
+    "restaurant": {
+      "id": "R028",
+      "name": "Urban Express 28",
+      "cuisine": "Biryani",
+      "city": "Hyderabad",
+      "rating": 3.6,
+      "price_band": 3,
+      "is_open": true,
+      "open_hours": "10:00-23:00"
+    }
+  },
+  {
+    "id": "D0239",
+    "name": "Masala Dosa (Large)",
+    "veg_type": "veg",
+    "jain_friendly": false,
+    "spice_level": 2,
+    "price": 409,
+    "allergens": [],
+    "prep_minutes": 30,
+    "rating": 4.9,
+    "eta_minutes": 51,
+    "restaurant": {
+      "id": "R010",
+      "name": "Tiffin Hub 10",
+      "cuisine": "South Indian",
+      "city": "Hyderabad",
+      "rating": 4.6,
+      "price_band": 3,
+      "is_open": true,
+      "open_hours": "18:00-02:00"
+    }
+  },
+  {
+    "id": "D1130",
+    "name": "Paneer Tikka Salad",
+    "veg_type": "veg",
+    "jain_friendly": false,
+    "spice_level": 3,
+    "price": 405,
+    "allergens": [
+      "dairy"
+    ],
+    "prep_minutes": 15,
+    "rating": 4.8,
+    "eta_minutes": 29,
+    "restaurant": {
+      "id": "R046",
+      "name": "Royal Kitchen 46",
+      "cuisine": "Healthy",
+      "city": "Hyderabad",
+      "rating": 3.7,
+      "price_band": 2,
+      "is_open": true,
+      "open_hours": "10:00-23:00"
+    }
+  },
+  {
+    "id": "D2793",
+    "name": "Prawn Curry (Combo)",
+    "veg_type": "nonveg",
+    "jain_friendly": false,
+    "spice_level": 4,
+    "price": 494,
+    "allergens": [
+      "shellfish"
+    ],
+    "prep_minutes": 30,
+    "rating": 4.8,
+    "eta_minutes": 54,
+    "restaurant": {
+      "id": "R112",
+      "name": "Coastal Corner 112",
+      "cuisine": "Seafood",
+      "city": "Hyderabad",
+      "rating": 3.5,
+      "price_band": 2,
+      "is_open": true,
+      "open_hours": "10:00-23:00"
+    }
+  }
+]

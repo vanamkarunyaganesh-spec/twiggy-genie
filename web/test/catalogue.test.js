@@ -7,7 +7,7 @@ import {
   flatten,
   total,
 } from "../src/catalogue.js";
-import { cartRows, readEvents } from "../src/client.js";
+import { cartRows, readEvents, trackEvents } from "../src/client.js";
 test("Shortcut filters preserve diet and exclude address from the URL", () => {
   const f = browseFilters("Veg under ₹300", {
     ...defaults,
@@ -60,4 +60,41 @@ test("Streaming parser handles fragmented NDJSON and SSE", async () => {
     (value) => rows.push(value),
   );
   assert.deepEqual(rows, [{ delta: "₹" }, { status: "PLACED" }]);
+});
+
+test("Tracking reconnects after a dropped stream and stops on delivery", async () => {
+  const rows = [];
+  let attempts = 0;
+  await trackEvents(
+    async () => {
+      attempts++;
+      if (attempts === 2) throw Error("Connection lost");
+      return new Response(
+        "data: " +
+          JSON.stringify({ status: attempts === 1 ? "PLACED" : "DELIVERED" }) +
+          "\n\n",
+      );
+    },
+    ({ status }) => rows.push(status),
+    new AbortController().signal,
+    0,
+  );
+  assert.equal(attempts, 3);
+  assert.deepEqual(rows, ["PLACED", "DELIVERED"]);
+});
+
+test("Closing the page stops reconnects", async () => {
+  const controller = new AbortController();
+  let attempts = 0;
+  await trackEvents(
+    async () => {
+      attempts++;
+      controller.abort();
+      return new Response('data: {"status":"PLACED"}\n\n');
+    },
+    () => assert.fail("Stale update"),
+    controller.signal,
+    0,
+  );
+  assert.equal(attempts, 1);
 });

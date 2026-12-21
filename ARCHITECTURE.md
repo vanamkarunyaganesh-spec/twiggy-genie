@@ -2,7 +2,7 @@
 
 ## Boundaries
 
-FastAPI serves React assets, REST routes and the official Python SDK's stateless Streamable HTTP transport in one Render container. PostgreSQL holds ten tables. The local setup uses SQLite. The API returns catalogue fields from an explicit allowlist. Free-form descriptions, including the injected instructions in the source data, never reach the model.
+FastAPI serves React assets, REST routes and the official Python SDK's stateless Streamable HTTP transport in one Render container. Vercel can serve the same React build independently, forwarding the API and MCP routes to Render. A cold API can delay a request even when the landing page is available. The client reconnects interrupted order streams with a fresh read of the current stage. It never automatically resends checkout. PostgreSQL holds ten tables. The local setup uses SQLite. The API returns catalogue fields from an explicit allowlist. Free-form descriptions, including the injected instructions in the source data, never reach the model.
 
 ```mermaid
 flowchart TD
