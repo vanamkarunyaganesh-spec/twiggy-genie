@@ -23,6 +23,7 @@ class Limits(BaseModel):
     @field_validator("exclude_allergens")
     @classmethod
     def verify(cls, values):
+        """Normalize supported allergen aliases before checking menu data."""
         return sorted(normalize_allergens(values))
 
 
@@ -40,82 +41,102 @@ class Place(BaseModel):
 
 
 def now():
+    """Use UTC for token expiry and the simulated order clock."""
     return datetime.now(UTC)
 
 
-def utc(t):
-    return t.replace(tzinfo=UTC) if t.tzinfo is None else t.astimezone(UTC)
+def utc(timestamp):
+    """Restore the UTC zone dropped by SQLite timestamps."""
+    return (
+        timestamp.replace(tzinfo=UTC) if timestamp.tzinfo is None else timestamp.astimezone(UTC)
+    )
 
 
-def search(db, uid, **values):
-    p = db.get(Profile, uid)
+def search(db, user_id, **values):
+    """Apply the profile and distinguish a default price cap from an explicit one."""
+    profile = db.get(Profile, user_id)
     use_default = values.get("max_price") is None
     if use_default:
-        values["max_price"] = p.default_budget
-    f = SearchFilters(city=p.city, diet=p.diet, allergens=p.allergens, **values)
-    result = search_restaurants(db, f)
+        values["max_price"] = profile.default_budget
+    filters = SearchFilters(
+        city=profile.city, diet=profile.diet, allergens=profile.allergens, **values
+    )
+    result = search_restaurants(db, filters)
     if use_default and not result["restaurants"]:
-        unrestricted = f.model_copy(update={"max_price": None})
+        unrestricted = filters.model_copy(update={"max_price": None})
         if search_restaurants(db, unrestricted)["restaurants"]:
-            result["notes"] = [f"Matches hidden by your default budget of ₹{p.default_budget}."]
+            result["notes"] = [
+                f"Matches hidden by your default budget of ₹{profile.default_budget}."
+            ]
     return result
 
 
-def menu(db, uid, restaurant_id, exclude_allergens=None):
-    p = db.get(Profile, uid)
-    r = db.get(Restaurant, restaurant_id)
-    if not r or r.city != p.city:
+def menu(db, user_id, restaurant_id, exclude_allergens=None):
+    """Read one local restaurant with eligibility flags on all dishes."""
+    profile = db.get(Profile, user_id)
+    restaurant = db.get(Restaurant, restaurant_id)
+    if not restaurant or restaurant.city != profile.city:
         raise RuleError("NOT_FOUND", "Restaurant unavailable in your city.")
     prefs = Preferences(
-        diet=p.diet, allergens=p.allergens, exclude_allergens=exclude_allergens or []
+        diet=profile.diet,
+        allergens=profile.allergens,
+        exclude_allergens=exclude_allergens or [],
     )
     return get_menu(db, restaurant_id, prefs)
 
 
-def check(db, p, d, excluded):
-    if not d:
+def check(db, profile, dish, excluded):
+    """Recheck the dish against the delivery city, diet, exclusions and open flag."""
+    if not dish:
         raise RuleError("NOT_FOUND", "Dish not found.")
-    r = db.get(Restaurant, d.restaurant_id)
-    if r.city != p.city:
+    restaurant = db.get(Restaurant, dish.restaurant_id)
+    if restaurant.city != profile.city:
         raise RuleError("WRONG_CITY", "This restaurant does not deliver to your city.")
-    reason = blocked_reason(d, Diet(p.diet), frozenset(p.allergens).union(excluded))
+    reason = blocked_reason(
+        dish, Diet(profile.diet), frozenset(profile.allergens).union(excluded)
+    )
     if reason:
         raise RuleError(
             reason,
             "Dish conflicts with your diet or ingredient exclusions.",
             "Choose an allowed dish.",
         )
-    if not r.is_open:
+    if not restaurant.is_open:
         raise RuleError("RESTAURANT_CLOSED", "This restaurant is closed.")
-    return r
+    return restaurant
 
 
-def contents(db, uid, limits=None):
-    cart = db.get(Cart, uid)
-    profile = db.get(Profile, uid)
+def contents(db, user_id, limits=None):
+    """Calculate the current total from catalogue prices and validate any request limits."""
+    cart = db.get(Cart, user_id)
+    profile = db.get(Profile, user_id)
     rows = db.execute(
         select(Dish, CartItem.quantity)
         .join(CartItem)
-        .where(CartItem.user_id == uid)
+        .where(CartItem.user_id == user_id)
         .order_by(Dish.id)
     ).all()
     if limits and not rows:
         raise RuleError("CART_EMPTY", "Add a dish first.")
     items = []
-    r = db.get(Restaurant, cart.restaurant_id) if cart.restaurant_id else None
-    distance = haversine_km((profile.lat, profile.lng), (r.lat, r.lng)) if r else 0
-    for d, quantity in rows:
+    restaurant = db.get(Restaurant, cart.restaurant_id) if cart.restaurant_id else None
+    distance = (
+        haversine_km((profile.lat, profile.lng), (restaurant.lat, restaurant.lng))
+        if restaurant
+        else 0
+    )
+    for dish, quantity in rows:
         if limits:
-            check(db, profile, d, limits.exclude_allergens)
+            check(db, profile, dish, limits.exclude_allergens)
         items.append(
             dict(
-                dish_id=d.id,
-                name=d.name,
+                dish_id=dish.id,
+                name=dish.name,
                 quantity=quantity,
-                price=d.price,
-                eta_minutes=eta_minutes(d.prep_minutes, distance),
-                allergens=d.allergens,
-                spice_level=d.spice_level,
+                price=dish.price,
+                eta_minutes=eta_minutes(dish.prep_minutes, distance),
+                allergens=dish.allergens,
+                spice_level=dish.spice_level,
             )
         )
     total = sum(i["price"] * i["quantity"] for i in items)
@@ -127,7 +148,7 @@ def contents(db, uid, limits=None):
         )
     return dict(
         restaurant_id=cart.restaurant_id,
-        restaurant_name=r.name if r else None,
+        restaurant_name=restaurant.name if restaurant else None,
         version=cart.version,
         items=items,
         total=total,
@@ -136,22 +157,23 @@ def contents(db, uid, limits=None):
     )
 
 
-def add(db, uid, data):
-    cart = lock_cart(db, uid)
+def add(db, user_id, data):
+    """Serialize changes and commit only after validating the resulting basket."""
+    cart = lock_cart(db, user_id)
     if data.quantity == 0 and data.mode != "set":
         raise RuleError("INVALID_INPUT", "Use set with quantity zero to remove a dish.")
-    item = db.get(CartItem, (uid, data.dish_id))
+    item = db.get(CartItem, (user_id, data.dish_id))
     if not data.quantity:
         if not item:
             raise RuleError("NOT_FOUND", "Dish is not in this cart.")
         db.delete(item)
         db.flush()
-        if not db.scalar(select(CartItem).filter_by(user_id=uid)):
+        if not db.scalar(select(CartItem).filter_by(user_id=user_id)):
             cart.restaurant_id = None
     else:
         dish = db.get(Dish, data.dish_id)
-        r = check(db, db.get(Profile, uid), dish, data.exclude_allergens)
-        if cart.restaurant_id and cart.restaurant_id != r.id and not data.replace_cart:
+        restaurant = check(db, db.get(Profile, user_id), dish, data.exclude_allergens)
+        if cart.restaurant_id and cart.restaurant_id != restaurant.id and not data.replace_cart:
             raise RuleError(
                 "CART_OTHER_RESTAURANT",
                 "The cart belongs to another restaurant.",
@@ -160,7 +182,7 @@ def add(db, uid, data):
         if data.replace_cart:
             clear(db, cart)
             item = None
-        cart.restaurant_id = r.id
+        cart.restaurant_id = restaurant.id
         if item:
             item.quantity = (
                 data.quantity if data.mode == "set" else item.quantity + data.quantity
@@ -168,24 +190,25 @@ def add(db, uid, data):
             if item.quantity > 100:
                 raise RuleError("INVALID_INPUT", "Maximum 100 of one dish.")
         else:
-            db.add(CartItem(user_id=uid, dish_id=data.dish_id, quantity=data.quantity))
+            db.add(CartItem(user_id=user_id, dish_id=data.dish_id, quantity=data.quantity))
     cart.version += 1
     db.flush()
-    result = contents(db, uid, data if data.quantity else None)
+    result = contents(db, user_id, data if data.quantity else None)
     db.commit()
     return result
 
 
-def preview(db, uid, data):
-    cart = lock_cart(db, uid)
-    result = contents(db, uid, data)
+def preview(db, user_id, data):
+    """Bind a five-minute confirmation to this user, basket and request limits."""
+    cart = lock_cart(db, user_id)
+    result = contents(db, user_id, data)
     high = result["total"] > 2000
     token = token_urlsafe(24)
     expires = now() + timedelta(minutes=5)
     db.add(
         Confirmation(
             id=token,
-            user_id=uid,
+            user_id=user_id,
             cart_version=cart.version,
             items=result["items"],
             total=result["total"],
@@ -207,6 +230,7 @@ def preview(db, uid, data):
 
 
 def describe(order):
+    """Derive simulated progress from elapsed time without a background worker."""
     elapsed = (now() - utc(order.placed_at)).total_seconds() * settings.sim_time_scale
     status = "PLACED"
     for seconds, stage in [
@@ -228,26 +252,33 @@ def describe(order):
     )
 
 
-def place(db, uid, data):
-    cart = lock_cart(db, uid)
-    c = db.get(Confirmation, data.confirmation_id)
-    if not c or c.user_id != uid:
+def place(db, user_id, data):
+    """Consume a matching confirmation and create one order in the same transaction."""
+    cart = lock_cart(db, user_id)
+    confirmation = db.get(Confirmation, data.confirmation_id)
+    if not confirmation or confirmation.user_id != user_id:
         raise RuleError("CONFIRMATION_INVALID", "Preview this cart first.")
-    if c.used_at:
+    if confirmation.used_at:
         raise RuleError("CONFIRMATION_USED", "Already ordered.")
-    if utc(c.expires_at) <= now():
+    if utc(confirmation.expires_at) <= now():
         raise RuleError("CONFIRMATION_EXPIRED", "Preview expired.")
-    if c.cart_version != cart.version:
+    if confirmation.cart_version != cart.version:
         raise RuleError("CART_CHANGED", "Review the changed cart again.")
     current = contents(
-        db, uid, Limits(max_total=c.max_total, exclude_allergens=c.exclude_allergens)
+        db,
+        user_id,
+        Limits(
+            max_total=confirmation.max_total, exclude_allergens=confirmation.exclude_allergens
+        ),
     )
-    if c.total != current["total"] or c.items != current["items"]:
+    if confirmation.total != current["total"] or confirmation.items != current["items"]:
         raise RuleError("CART_CHANGED", "Menu details changed. Preview again.")
-    if c.needs_high_value and (not c.challenged_at or not data.confirm_high_value):
+    if confirmation.needs_high_value and (
+        not confirmation.challenged_at or not data.confirm_high_value
+    ):
         # Persist the first challenge under the same cart lock, even if true was sent.
-        if not c.challenged_at:
-            c.challenged_at = now()
+        if not confirmation.challenged_at:
+            confirmation.challenged_at = now()
             db.commit()
         raise RuleError(
             "HIGH_VALUE_CONFIRMATION_REQUIRED",
@@ -258,8 +289,8 @@ def place(db, uid, data):
     changed = db.execute(
         update(Confirmation)
         .where(
-            Confirmation.id == c.id,
-            Confirmation.user_id == uid,
+            Confirmation.id == confirmation.id,
+            Confirmation.user_id == user_id,
             Confirmation.used_at.is_(None),
             Confirmation.expires_at > instant,
             Confirmation.cart_version == cart.version,
@@ -271,11 +302,11 @@ def place(db, uid, data):
         raise RuleError("CONFIRMATION_INVALID", "Preview unavailable.")
     order = Order(
         id=token_urlsafe(12),
-        user_id=uid,
+        user_id=user_id,
         restaurant_id=cart.restaurant_id,
-        confirmation_id=c.id,
-        items=c.items,
-        total=c.total,
+        confirmation_id=confirmation.id,
+        items=confirmation.items,
+        total=confirmation.total,
         eta_minutes=current["eta_minutes"],
         placed_at=instant,
     )
@@ -286,10 +317,11 @@ def place(db, uid, data):
     return result
 
 
-def track(db, uid, order_id, cancel=False):
+def track(db, user_id, order_id, cancel=False):
+    """Read a user-owned order and optionally cancel during the first two stages."""
     if cancel:
-        lock_cart(db, uid)
-    order = db.scalar(select(Order).filter_by(user_id=uid, id=order_id))
+        lock_cart(db, user_id)
+    order = db.scalar(select(Order).filter_by(user_id=user_id, id=order_id))
     if not order:
         raise RuleError("ORDER_NOT_FOUND", "Order not found.", status=404)
     if cancel:

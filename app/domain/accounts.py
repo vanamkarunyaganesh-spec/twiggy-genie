@@ -28,6 +28,7 @@ Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 
 class RuleError(Exception):
     def __init__(self, code, message, hint="Check the request and try again.", status=400):
+        """Keep the client error separate from internal exception details."""
         self.data = {"code": code, "message": message, "hint": hint}
         self.status = status
         super().__init__(message)
@@ -43,13 +44,15 @@ class ProfileInput(BaseModel):
 
     @field_validator("city")
     @classmethod
-    def city_name(cls, v):
-        return canonical_city(v)
+    def city_name(cls, value):
+        """Resolve city aliases before choosing coordinates."""
+        return canonical_city(value)
 
     @field_validator("allergens")
     @classmethod
-    def exclusions(cls, v):
-        return sorted(normalize_allergens(v))
+    def exclusions(cls, value):
+        """Reject unknown ingredients instead of silently ignoring them."""
+        return sorted(normalize_allergens(value))
 
 
 class Login(BaseModel):
@@ -62,15 +65,17 @@ class Signup(Login):
 
 
 def digest(secret):
+    """Hash an opaque random token for lookup without storing the bearer value."""
     return sha256(secret.encode()).hexdigest()
 
 
-def issue(db, uid):
+def issue(db, user_id):
+    """Return the new token once and store its digest for seven days."""
     secret = token_urlsafe(32)
     db.add(
         Token(
             token_hash=digest(secret),
-            user_id=uid,
+            user_id=user_id,
             expires_at=datetime.now(UTC) + timedelta(days=7),
         )
     )
@@ -79,19 +84,21 @@ def issue(db, uid):
 
 
 def identify(db, secret):
-    uid = db.scalar(
+    """Find the owner of a valid bearer token or return HTTP 401."""
+    user_id = db.scalar(
         select(Token.user_id).where(
             Token.token_hash == digest(secret), Token.expires_at > datetime.now(UTC)
         )
     )
-    if not uid:
+    if not user_id:
         raise HTTPException(
             401, "Invalid or expired token", headers={"WWW-Authenticate": "Bearer"}
         )
-    return uid
+    return user_id
 
 
 def current_user(db: Database, auth: Credentials):
+    """Supply the authenticated user to FastAPI handlers."""
     return identify(db, auth.credentials if auth else "")
 
 
@@ -99,6 +106,7 @@ UserID = Annotated[str, Depends(current_user)]
 
 
 def fields(db, data):
+    """Use the city centre for distance until street geocoding is available."""
     lat, lng = city_center(city_restaurants(db, data.city))
     return dict(
         city=data.city,
@@ -111,28 +119,30 @@ def fields(db, data):
     )
 
 
-def public_profile(p):
+def public_profile(profile):
+    """Expose editable fields without internal identifiers."""
     return dict(
-        city=p.city,
-        address=p.address,
-        diet=p.diet,
-        allergens=p.allergens,
-        budget=p.default_budget,
+        city=profile.city,
+        address=profile.address,
+        diet=profile.diet,
+        allergens=profile.allergens,
+        budget=profile.default_budget,
     )
 
 
 def register(db, data, login=None):
-    uid = token_urlsafe(16)
-    user = User(id=uid, is_eval=not login)
+    """Create a profile and empty cart for a new login or evaluation user."""
+    user_id = token_urlsafe(16)
+    user = User(id=user_id, is_eval=not login)
     if login:
         user.email = login.email.casefold()
         user.password_hash = hasher.hash(login.password)
     db.add(user)
     try:
         db.flush()
-        db.add(Profile(user_id=uid, **fields(db, data)))
-        db.add(Cart(user_id=uid))
-        return issue(db, uid)
+        db.add(Profile(user_id=user_id, **fields(db, data)))
+        db.add(Cart(user_id=user_id))
+        return issue(db, user_id)
     except IntegrityError as e:
         db.rollback()
         raise RuleError(
@@ -141,6 +151,7 @@ def register(db, data, login=None):
 
 
 def sign_in(db, data):
+    """Verify credentials before creating an independent session."""
     user = db.scalar(select(User).where(User.email == data.email.casefold()))
     if user:
         try:
@@ -151,25 +162,28 @@ def sign_in(db, data):
     raise RuleError("LOGIN_FAILED", "Incorrect email or password.", status=401)
 
 
-def lock_cart(db, uid):
+def lock_cart(db, user_id):
     # In SQLite a write takes the transaction lock. PostgreSQL locks just the cart row.
+    """Serialize changes per user in Postgres or per writer in SQLite."""
     if db.get_bind().dialect.name == "sqlite":
-        db.query(Cart).filter_by(user_id=uid).update({"version": Cart.version})
-    return db.scalar(select(Cart).where(Cart.user_id == uid).with_for_update())
+        db.query(Cart).filter_by(user_id=user_id).update({"version": Cart.version})
+    return db.scalar(select(Cart).where(Cart.user_id == user_id).with_for_update())
 
 
 def clear(db, cart):
+    """Invalidate old previews as well as removing all items."""
     db.query(CartItem).filter_by(user_id=cart.user_id).delete()
     cart.restaurant_id = None
     cart.version += 1
 
 
-def update_profile(db, uid, data):
-    cart = lock_cart(db, uid)
-    p = db.get(Profile, uid)
-    if public_profile(p) != data.model_dump(mode="json"):
+def update_profile(db, user_id, data):
+    """Discard the previous cart whenever delivery or food preferences change."""
+    cart = lock_cart(db, user_id)
+    profile = db.get(Profile, user_id)
+    if public_profile(profile) != data.model_dump(mode="json"):
         clear(db, cart)
-        for k, v in fields(db, data).items():
-            setattr(p, k, v)
+        for k, value in fields(db, data).items():
+            setattr(profile, k, value)
     db.commit()
-    return public_profile(p)
+    return public_profile(profile)

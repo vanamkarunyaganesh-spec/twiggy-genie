@@ -17,7 +17,7 @@ from starlette.responses import JSONResponse
 
 from app.config import settings
 from app.db import engine
-from app.domain import orders as o
+from app.domain import orders
 from app.domain.accounts import RuleError, identify
 
 hosts = ["localhost:*", "127.0.0.1:*", "[::1]:*", "testserver", "localhost", "127.0.0.1"]
@@ -31,12 +31,14 @@ class TwiggyMCP(FastMCP):
     """Reject misspelled inputs before the SDK can discard a restriction."""
 
     async def list_tools(self):
+        """Publish closed schemas so a client can detect unexpected fields."""
         tools = await super().list_tools()
         for tool in tools:
             tool.inputSchema["additionalProperties"] = False
         return tools
 
     async def call_tool(self, name, arguments):
+        """Validate parameter names and convert known failures into safe JSON."""
         tools = await self.list_tools()
         tool = next((item for item in tools if item.name == name), None)
         if not tool or set(arguments).difference(tool.inputSchema["properties"]):
@@ -84,15 +86,18 @@ actor = ContextVar("authenticated_user")
 
 
 def authenticate(token):
+    """Resolve a remote token in a short-lived database session."""
     with Session(engine) as db:
         return identify(db, token)
 
 
 class AuthenticatedMCP:
     def __init__(self, app):
+        """Wrap the SDK transport without changing its registered tools."""
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        """Authenticate MCP requests and reset the user context after each call."""
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         if scope["path"] not in ("/mcp", "/mcp/"):
@@ -197,7 +202,10 @@ class OrderResult(BaseModel):
 
 
 async def execute(schema, fn, *args, **kwargs):
+    """Run synchronous commerce logic off the event loop and check its output."""
+
     def work():
+        """Keep the database session inside its worker thread."""
         with Session(engine) as db:
             return schema.model_validate(fn(db, actor.get(), *args, **kwargs))
 
@@ -247,7 +255,7 @@ async def search_restaurants(
     """Find open places in your city. Query matches dish or restaurant. Prices in INR, spice 0–5, limit 1–20."""
     return await execute(
         Results,
-        o.search,
+        orders.search,
         query=query,
         cuisine=cuisine,
         veg_only=veg_only,
@@ -274,7 +282,7 @@ async def get_menu(
     ] = None,
 ) -> Menu:
     """Inspect all dishes and their eligibility. Never add a blocked dish."""
-    return await execute(Menu, o.menu, restaurant_id, exclude_allergens)
+    return await execute(Menu, orders.menu, restaurant_id, exclude_allergens)
 
 
 @server.tool(annotations=CHANGE)
@@ -311,8 +319,8 @@ async def add_to_cart(
     """Add a dish by ID. Set zero to remove. Replace clears the whole cart, so ask first. Supply any explicit total cap."""
     return await execute(
         CartResult,
-        o.add,
-        o.Add(
+        orders.add,
+        orders.Add(
             dish_id=dish_id,
             quantity=quantity,
             mode=mode,
@@ -326,7 +334,7 @@ async def add_to_cart(
 @server.tool(annotations=READ)
 async def view_cart() -> CartResult:
     """Return your current items, prices and estimated time."""
-    return await execute(CartResult, o.contents)
+    return await execute(CartResult, orders.contents)
 
 
 @server.tool(annotations=WRITE)
@@ -347,8 +355,8 @@ async def preview_order(
     """Check the full cart. Show items, total and ETA, then await explicit approval. Preview lasts five minutes."""
     return await execute(
         Preview,
-        o.preview,
-        o.Limits(max_total=max_total, exclude_allergens=exclude_allergens or []),
+        orders.preview,
+        orders.Limits(max_total=max_total, exclude_allergens=exclude_allergens or []),
     )
 
 
@@ -370,8 +378,8 @@ async def place_order(
     """Only after user approval. Over INR 2000, get a second approval before setting confirm_high_value."""
     return await execute(
         OrderResult,
-        o.place,
-        o.Place(confirmation_id=confirmation_id, confirm_high_value=confirm_high_value),
+        orders.place,
+        orders.Place(confirmation_id=confirmation_id, confirm_high_value=confirm_high_value),
     )
 
 
@@ -382,7 +390,7 @@ async def track_order(
     ],
 ) -> OrderResult:
     """Check your order's current stage."""
-    return await execute(OrderResult, o.track, order_id)
+    return await execute(OrderResult, orders.track, order_id)
 
 
 @server.tool(annotations=CHANGE)
@@ -392,4 +400,4 @@ async def cancel_order(
     ],
 ) -> OrderResult:
     """Cancel your order while PLACED or ACCEPTED."""
-    return await execute(OrderResult, o.track, order_id, True)
+    return await execute(OrderResult, orders.track, order_id, True)
