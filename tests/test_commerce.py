@@ -176,3 +176,8 @@ def test_first_call_cannot_skip_challenge(url):
         assert result.json()["code"] == "HIGH_VALUE_CONFIRMATION_REQUIRED"
         assert user.get("orders").json() == []
         assert user.post("orders", json=args).json()["total"] == 3430
+
+
+def test_nonveg_alias(url):
+    with client(url, diet="non-veg") as user:
+        assert user.get("profile").json()["diet"] == "nonveg"

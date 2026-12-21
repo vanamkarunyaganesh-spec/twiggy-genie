@@ -9,6 +9,11 @@ class Diet(StrEnum):
     EGGETARIAN = "eggetarian"
     NONVEG = "nonveg"
 
+    @classmethod
+    def _missing_(cls, value):
+        if value == "non-veg":
+            return cls.NONVEG
+
 
 ALLERGENS = {
     "dairy": ("milk", "lactose", "milk products"),
