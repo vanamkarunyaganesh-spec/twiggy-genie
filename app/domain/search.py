@@ -1,5 +1,6 @@
 """Read-only catalogue. The same filters can be called from HTTP and future MCP tools."""
 
+import re
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -80,12 +81,19 @@ def dish_info(d: Dish, minutes: int):
     )
 
 
-def candidates(restaurant, dishes, filters, distance):
+def words(value):
+    """Compare whole words including simple plurals."""
+    return {word.removesuffix("s") for word in re.findall(r"\w+", value.casefold())}
+
+
+def candidates(restaurant, dishes, filters, distance, cuisine_fallback=False):
     """Yield all eligible dishes before ranking and trimming to three."""
-    query = filters.query.casefold()
+    query = words(filters.query)
+    restaurant_match = len(query) >= 2 and query <= words(restaurant.name)
+    cuisine_match = cuisine_fallback and query <= words(restaurant.cuisine)
     excluded = filters.excluded
     for dish in dishes:
-        if query not in restaurant.name.casefold() and query not in dish.name.casefold():
+        if not (restaurant_match or cuisine_match or query <= words(dish.name)):
             continue
         if blocked_reason(dish, filters.diet, excluded):
             continue
@@ -126,10 +134,14 @@ def search_restaurants(db: Session, filters: SearchFilters, now: datetime, enfor
     groups = {key: [] for key in by_id}
     for dish in db.scalars(select(Dish).where(Dish.restaurant_id.in_(by_id.keys()))):
         groups[dish.restaurant_id].append(dish)
+    query = words(filters.query)
+    fallback = bool(query) and not any(
+        query <= words(dish.name) for dishes in groups.values() for dish in dishes
+    )
     for r in sorted(by_id.values(), key=lambda x: (-x.rating, x.id)):
         distance = haversine_km(origin, (r.lat, r.lng))
         matches = sorted(
-            candidates(r, groups[r.id], filters, distance),
+            candidates(r, groups[r.id], filters, distance, fallback),
             key=lambda item: (-item["rating"], item["price"], item["id"]),
         )
         if matches:

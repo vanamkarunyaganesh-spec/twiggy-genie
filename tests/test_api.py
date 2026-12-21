@@ -126,3 +126,22 @@ async def test_no_injected_description(client, db, rid):
         assert response.status_code == 200
         assert "description" not in response.text
         assert row.description_raw not in response.text
+
+
+@pytest.mark.parametrize(
+    "name", ["biryani", "biryanis", "dosa", "chinese", "dessert", "Biryani Express 31"]
+)
+async def test_query_matching(client, name):
+    rows = (
+        await client.get("/api/restaurants", params=dict(city="Bengaluru", query=name))
+    ).json()["restaurants"]
+    if name.startswith("biryani"):
+        assert not rows  # No biryani dishes or biryani cuisine here.
+    elif name == "dosa":
+        assert rows and all(
+            "dosa" in dish["name"].lower() for row in rows for dish in row["dishes"]
+        )
+    elif name == "Biryani Express 31":
+        assert [r["id"] for r in rows] == ["R031"]
+    else:
+        assert rows and all(name in row["cuisine"].lower() for row in rows)
