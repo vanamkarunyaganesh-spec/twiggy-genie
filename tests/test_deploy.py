@@ -11,6 +11,10 @@ def test_frontend_build(url):
     home = httpx.get(url + "/", trust_env=False)
     assert home.status_code == 200
     assert 'id="root"' in home.text
+    import re
+
+    assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', home.text)
+    assert assets and all(httpx.get(url + path, trust_env=False).is_success for path in assets)
     assert httpx.get(url + "/health", trust_env=False).json() == {"status": "ok"}
 
 

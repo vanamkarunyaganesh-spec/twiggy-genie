@@ -63,3 +63,12 @@ def test_providers_down(monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "")
     monkeypatch.setattr(settings, "groq_api_key", "")
     assert asyncio.run(plan_meal("dosa", {"items": []}, {})) is None
+
+
+def test_pick_by_id(url):
+    with client(url) as c:
+        options = say(c, "suggest a meal under 400")
+        item = options["choices"][0]
+        result = say(c, "Choose " + item["id"])
+        assert result["preview"]["items"][0]["dish_id"] == item["id"]
+        assert not c.get("orders").json()

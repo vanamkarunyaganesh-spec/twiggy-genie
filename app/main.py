@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.catalog import router
 from app.api.chat import router as chat
@@ -26,9 +27,14 @@ app.include_router(commerce)
 app.include_router(chat)
 
 
+DIST = Path(__file__).resolve().parents[1] / "web/dist"
+if (DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+
 @app.get("/", include_in_schema=False)
 def home():
-    page = Path(__file__).resolve().parents[1] / "web/dist/index.html"
+    page = DIST / "index.html"
     return FileResponse(page) if page.is_file() else {"docs": "/docs"}
 
 

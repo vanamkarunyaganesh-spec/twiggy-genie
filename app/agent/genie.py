@@ -160,6 +160,17 @@ async def respond(uid, message, emit):
             return await reply("unavailable", "There are no free dishes.")
         if text in {"preview", "checkout", "review cart", "show cart", "place order"}:
             return await show()
+        choices = state.pop("choices", {})
+        if text.startswith("choose "):
+            choice = choices.get(text.removeprefix("choose ").upper())
+            if not choice or choice["version"] != cart["version"]:
+                return await reply(
+                    "blocked", "That selection expired. Ask for fresh suggestions."
+                )
+            await call(
+                "add_to_cart", dish_id=choice["id"], quantity=choice["quantity"], **limits
+            )
+            return await show()
         plan = await plan_meal(message, cart, usage)
         if plan is None:
             return await reply(
@@ -284,6 +295,10 @@ async def respond(uid, message, emit):
             return await reply("clarify", "Which dish should I replace?")
         r, d = options[0]
         if plan.action == "options":
+            state["choices"] = {
+                dish["id"]: {"id": dish["id"], "quantity": n, "version": cart["version"]}
+                for _, dish in options[:3]
+            }
             return await reply(
                 "options",
                 "Here are my picks. Which dish would you like?",

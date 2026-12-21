@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  UserRound,
   MapPin,
   ChevronDown,
   Heart,
@@ -33,17 +34,15 @@ import {
   defaults,
   baseName,
   picks,
-  parse,
+  browseFilters,
   flatten,
-  offlineMenu,
-  offlineSearch,
   api,
-  changeQuantity,
   total,
 } from "./catalogue";
 import "./style.css";
 
-const sample = __SAMPLE__;
+import { Account, Conversation, useGenie } from "./Assistant";
+import { apiData, cartRows } from "./client";
 const quick = [
   [Leaf, "Veg under ₹300"],
   [Flame, "Something spicy"],
@@ -92,6 +91,26 @@ function Preferences({ profile, apply, cart }) {
         apply(draft);
       }}
     >
+      <label className="field">
+        Delivery address
+        <input
+          maxLength={300}
+          value={draft.address}
+          placeholder="Area or street (demo)"
+          onChange={(e) => set({ ...draft, address: e.target.value })}
+        />
+      </label>
+      <label className="field">
+        Default budget (₹)
+        <input
+          type="number"
+          min={1}
+          max={1000000}
+          required
+          value={draft.budget || ""}
+          onChange={(e) => set({ ...draft, budget: Number(e.target.value) })}
+        />
+      </label>
       <h3>What do you eat?</h3>
       <div className="grid">
         {Object.entries(diets).map(([k, name]) => (
@@ -215,7 +234,7 @@ function DishCard({ d, save, saved, open, cart, change }) {
     </article>
   );
 }
-function Cart({ cart, change, review, setReview, close }) {
+function Cart({ cart, change, checkout, close }) {
   if (!cart.length)
     return (
       <div className="empty">
@@ -237,17 +256,9 @@ function Cart({ cart, change, review, setReview, close }) {
         <div key={d.id} className="row line">
           <div>
             <strong>{d.name}</strong>
-            <p>
-              {review
-                ? d.quantity + " × " + format(d.price)
-                : format(d.price * d.quantity)}
-            </p>
+            <p>{format(d.price * d.quantity)}</p>
           </div>
-          {review ? (
-            <strong>{format(d.price * d.quantity)}</strong>
-          ) : (
-            <Stepper item={d} cart={cart} change={change} />
-          )}
+          <Stepper item={d} cart={cart} change={change} />
         </div>
       ))}
       <div className="row line">
@@ -258,14 +269,10 @@ function Cart({ cart, change, review, setReview, close }) {
         <Clock3 />
         Estimated delivery in {Math.max(...cart.map((x) => x.eta_minutes))} min
       </p>
-      {review && total(cart) > 2000 && (
-        <p>Above ₹2,000. Checkout will need a second confirmation.</p>
-      )}
-      <p className="notice">
-        Preview only. No order will be sent or payment taken.
-      </p>
-      <button className="primary" onClick={() => setReview(!review)}>
-        {review ? "Edit cart" : "Review cart"} <ArrowRight />
+      {total(cart) > 2000 && <p>Orders above ₹2,000 need two confirmations.</p>}
+      <p className="notice">Simulated delivery · You won’t be charged.</p>
+      <button className="primary" onClick={checkout}>
+        Review cart <ArrowRight />
       </button>
     </>
   );
@@ -285,29 +292,64 @@ function App() {
     [surprise, setSurprise] = useState(0);
   const [pending, setPending] = useState(null),
     [page, setPage] = useState(0),
-    [review, setReview] = useState(false);
+    [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const results = useRef(null);
   const close = () => {
     setPanel("");
-    setReview(false);
+    setError("");
     setMenu(null);
   };
-  const f = parse(query, profile);
+  const logged = Boolean(sessionStorage.getItem("twiggy-user"));
+  const creating = useRef(null);
+  const writing = useRef(false);
+  async function session() {
+    if (sessionStorage.getItem("twiggy-token")) return;
+    if (!creating.current)
+      creating.current = apiData("eval/token", profile)
+        .then(({ token }) => sessionStorage.setItem("twiggy-token", token))
+        .finally(() => (creating.current = null));
+    return creating.current;
+  }
+  async function refresh() {
+    if (!sessionStorage.getItem("twiggy-token")) return;
+    try {
+      setCart(cartRows(await apiData("cart")));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  const genie = useGenie(session, refresh);
+  function ask(message) {
+    setError("");
+    setPanel("Ask Genie");
+    if (message) genie.send(message);
+  }
+  useEffect(() => {
+    if (!sessionStorage.getItem("twiggy-token")) return;
+    apiData("profile")
+      .then((p) => {
+        setProfile(p);
+        refresh();
+      })
+      .catch((e) => setError(e.message));
+    apiData("orders")
+      .then((orders) => genie.setOrder(orders[0] || null))
+      .catch(() => {});
+  }, []);
+  const f = browseFilters(query, profile);
   // Do not render the previous request while new preferences are being applied.
   const currentKey = JSON.stringify([query, profile, surprise, retry]);
   const [loadedKey, setLoadedKey] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    const filters = parse(query, profile);
+    const filters = browseFilters(query, profile);
     async function load() {
       setStatus("Finding dishes…");
       setItems([]);
       setPage(0);
       try {
-        const found = sample
-          ? offlineSearch(sample, filters)
-          : (await api("", filters, controller.signal)).restaurants;
+        const found = (await api("", filters, controller.signal)).restaurants;
         if (controller.signal.aborted) return;
         const rows = picks(flatten(found));
         setLoadedKey(currentKey);
@@ -336,12 +378,11 @@ function App() {
     const id = detail.restaurant.id;
     async function fetchMenu() {
       try {
-        const restaurant = sample
-          ? offlineMenu(
-              sample.find((r) => r.id === id),
-              prefs,
-            )
-          : await api("/" + id + "/menu", prefs, controller.signal);
+        const restaurant = await api(
+          "/" + id + "/menu",
+          prefs,
+          controller.signal,
+        );
         if (!controller.signal.aborted) setMenu(flatten([restaurant]));
       } catch {
         if (!controller.signal.aborted) setMenu([]);
@@ -360,26 +401,55 @@ function App() {
     if (innerWidth < 760 && value)
       results.current.scrollIntoView({ behavior: "smooth" });
   }
-  function update(next) {
-    if (JSON.stringify(profile) !== JSON.stringify(next)) {
-      if (
-        next.diet !== profile.diet ||
-        JSON.stringify(next.allergens) !== JSON.stringify(profile.allergens)
-      )
-        setSaved([]);
-      setCart([]);
-      setProfile(next);
+  async function update(next) {
+    if (writing.current) return;
+    writing.current = true;
+    try {
+      await session();
+      const stored = await apiData("profile", next, "PUT");
+      setProfile(stored);
+      setSaved([]);
+      genie.setMessages([]);
+      await refresh();
       search("");
+      close();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      writing.current = false;
     }
-    close();
   }
-  function change(item, amount) {
-    if (cart.length && cart[0].restaurant.id !== item.restaurant.id) {
+  async function change(item, amount, replace = false) {
+    if (writing.current || genie.busy) return;
+    if (
+      !replace &&
+      cart.length &&
+      cart[0].restaurant.id !== item.restaurant.id
+    ) {
       setPending(item);
       setPanel("Switch restaurant?");
       return;
     }
-    setCart(changeQuantity(cart, item, amount));
+    writing.current = true;
+    setError("");
+    try {
+      await session();
+      const quantity =
+        (cart.find((x) => x.id === item.id)?.quantity || 0) + amount;
+      const result = await apiData("cart", {
+        dish_id: item.id,
+        quantity,
+        mode: "set",
+        replace_cart: replace,
+      });
+      setCart(cartRows(result));
+      genie.setMessages([]);
+      if (replace) close();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      writing.current = false;
+    }
   }
   function open(d) {
     setDetail(d);
@@ -419,6 +489,14 @@ function App() {
           </button>
           <div className="actions">
             <button
+              className="preferences login"
+              aria-label="Account"
+              onClick={() => setPanel("Account")}
+            >
+              <UserRound />
+              <span>{logged ? "Account" : "Sign in"}</span>
+            </button>
+            <button
               className="preferences"
               aria-label="Preferences"
               onClick={() => setPanel("Food preferences")}
@@ -442,7 +520,7 @@ function App() {
               aria-label={"Cart, " + count + " items"}
               onClick={() => {
                 setPanel("Your cart");
-                setReview(false);
+                setError("");
               }}
             >
               <ShoppingBag />
@@ -464,12 +542,13 @@ function App() {
               className="ask"
               onSubmit={(e) => {
                 e.preventDefault();
-                search(draft);
+                ask(draft);
+                setDraft("");
               }}
             >
               <Sparkles />
               <input
-                aria-label="Search dishes"
+                aria-label="Ask Genie about food"
                 value={draft}
                 maxLength={120}
                 placeholder="Try “Spicy veg food under ₹300”"
@@ -484,7 +563,7 @@ function App() {
                   <X />
                 </button>
               )}
-              <button className="send" aria-label="Find dishes">
+              <button className="send" aria-label="Send to Genie">
                 <ArrowUp />
               </button>
             </form>
@@ -505,6 +584,11 @@ function App() {
             </div>
           </div>
         </section>
+        {!panel && error && (
+          <p role="alert" className="wrap">
+            {error}
+          </p>
+        )}
         <section className="wrap results" ref={results}>
           <div className="row title">
             <h2>
@@ -571,6 +655,30 @@ function App() {
               </p>
             </details>
           )}
+          <div className="browse-row">
+            <form
+              className="browse"
+              onSubmit={(e) => {
+                e.preventDefault();
+                search(e.target.elements.dish.value);
+              }}
+            >
+              <Search />
+              <input
+                name="dish"
+                key={query}
+                maxLength={100}
+                aria-label="Search menu"
+                placeholder="Search menu"
+                defaultValue={query}
+              />
+              <button>Search</button>
+            </form>{" "}
+            <button className="genie-open" onClick={() => ask()}>
+              <Sparkles />
+              Ask Genie
+            </button>
+          </div>
           <div className="cards" aria-live="polite">
             {shown.slice(page * pageSize, (page + 1) * pageSize).map((d) => (
               <DishCard
@@ -617,13 +725,21 @@ function App() {
           )}
           <footer>
             <Info />
-            {sample ? "Menu preview · 7 PM IST" : "Live catalogue"} · Search
-            shortcuts and cart preview only. Food images are illustrative.
+            Live menus · Simulated orders · Illustrative food photos
           </footer>
         </section>
       </main>
       {panel && (
-        <Modal key={panel} title={review ? "Review cart" : panel} close={close}>
+        <Modal key={panel} title={panel} close={close}>
+          {error && <p role="alert">{error}</p>}
+          {panel === "Account" && <Account profile={profile} logged={logged} />}
+          {panel === "Ask Genie" && (
+            <Conversation
+              genie={genie}
+              cart={cart}
+              edit={() => setPanel("Your cart")}
+            />
+          )}
           {panel === "Food preferences" && (
             <Preferences profile={profile} apply={update} cart={cart} />
           )}
@@ -643,7 +759,10 @@ function App() {
             </>
           )}
           {panel === "Your cart" && (
-            <Cart {...{ cart, change, review, setReview, close }} />
+            <Cart
+              {...{ cart, change, close }}
+              checkout={() => ask("preview")}
+            />
           )}
           {panel === "Switch restaurant?" && (
             <>
@@ -653,10 +772,7 @@ function App() {
               </p>
               <button
                 className="primary"
-                onClick={() => {
-                  setCart(changeQuantity([], pending, 1));
-                  close();
-                }}
+                onClick={() => change(pending, 1, true)}
               >
                 Replace cart
               </button>

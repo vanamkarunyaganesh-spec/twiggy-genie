@@ -7,6 +7,8 @@ from app.main import app as app
 
 async def fake_plan(message, cart, usage):
     text = message.lower()
+    if text.startswith("suggest"):
+        return Plan(action="options")
     if text == "something nice":
         return Plan(action="clarify")
     if "make it" in text:
