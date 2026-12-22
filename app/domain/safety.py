@@ -16,11 +16,13 @@ class Diet(StrEnum):
 
 
 ALLERGENS = {
-    "dairy": ("milk", "lactose", "milk products"),
+    "dairy": ("doodh", "milk", "lactose", "milk products"),
     "gluten": ("wheat",),
     "soy": ("soya", "soybean", "soybeans"),
-    "peanut": ("peanuts", "groundnut", "groundnuts"),
+    "peanut": ("moongphali", "peanuts", "groundnut", "groundnuts"),
     "tree_nut": (
+        "kaju",
+        "badam",
         "tree nuts",
         "tree nut",
         "treenuts",
@@ -30,7 +32,7 @@ ALLERGENS = {
         "cashew",
         "cashews",
     ),
-    "egg": ("eggs",),
+    "egg": ("anda", "eggs"),
     "shellfish": ("prawn", "prawns", "crab", "crabs", "shrimp", "shrimps", "seafood"),
 }
 

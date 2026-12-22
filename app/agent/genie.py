@@ -12,7 +12,20 @@ from app.domain.safety import normalize_allergens
 from app.models import ChatSession, Order, Profile
 from app.tools import actor, server
 
-YES = {"yes", "yes please", "confirm", "go ahead", "haan", "ha", "haan ji", "place it"}
+YES = {
+    "yes",
+    "yes please",
+    "confirm",
+    "go ahead",
+    "haan",
+    "ha",
+    "haan ji",
+    "place it",
+    "yes, place it",
+    "yes place it",
+    "yes place the order",
+    "confirm order",
+}
 # Bounded lock stripes serialize rapid replies within a worker. DB checks still guard checkout.
 locks = [asyncio.Lock() for _ in range(128)]
 
@@ -102,6 +115,13 @@ async def respond(uid, message, emit):
     try:
         offered = state.pop("alternative", None)
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
+        if text in {"ok", "okay", "sure", "hmm"} and pending:
+            return await reply(
+                "confirm_needed",
+                "Please say yes to place this order or no to decline.",
+                pending,
+                ack,
+            )
         if text in YES and offered:
             cart = await call("view_cart")
             if cart["version"] != state.get("version") or cart["items"]:
@@ -130,7 +150,7 @@ async def respond(uid, message, emit):
                 f"Order placed for ₹{result['total']}. I’ll keep you updated.",
                 order=result,
             )
-        if text in {"no", "cancel", "no thanks", "nahi"}:
+        if text in {"no", "no thanks", "nahi"} or (text == "cancel" and (pending or offered)):
             return await reply(
                 "declined", "No order placed. Your cart is still available to edit."
             )
@@ -139,20 +159,20 @@ async def respond(uid, message, emit):
             return await reply(
                 "reset", "Search preferences reset. Your saved diet and cart are unchanged."
             )
-        if re.fullmatch(
+        if text == "cancel" or re.fullmatch(
             r"(?:please )?(?:track|status|track (?:my |the )?order|order status|cancel (?:my |the )?order)(?: please)?",
             text,
         ):
             if not last:
-                return await reply(
-                    "clarify", "No recent order found. What would you like to eat?"
-                )
+                return await reply("unavailable", "You have no active orders.", pending, ack)
             result = await call(
                 "cancel_order" if "cancel" in text else "track_order", order_id=last[0]
             )
             return await reply(
                 "tracking",
                 "Order status is " + result["status"].replace("_", " ").lower() + ".",
+                pending,
+                ack,
                 order=result,
             )
         cart = await call("view_cart")
@@ -210,11 +230,13 @@ async def respond(uid, message, emit):
             return await show()
         if plan.action == "track":
             if not last:
-                return await reply("unavailable", "You have no active orders.")
+                return await reply("unavailable", "You have no active orders.", pending, ack)
             order = await call("track_order", order_id=last[0])
             return await reply(
                 "tracking",
                 "Order status is " + order["status"].replace("_", " ").lower() + ".",
+                pending,
+                ack,
                 order=order,
             )
         edit = plan.action == "quantity"
