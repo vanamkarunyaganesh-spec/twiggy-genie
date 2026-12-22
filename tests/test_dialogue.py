@@ -152,3 +152,26 @@ def test_batch_rollback_and_default_warning(url):
             assert c.get("cart").json()["items"] == []
         assert c.post("cart", json=line).is_success
         assert "default budget" in c.post("orders/preview", json={}).json()["message"]
+
+
+@pytest.mark.parametrize(
+    "request_text,city",
+    [
+        ("jain food, gluten free", "Hyderabad"),
+        ("order from Dosa Darbar 58", "Hyderabad"),
+        ("what would you pick at Spice House 7?", "Bengaluru"),
+    ],
+)
+def test_specific_request_despite_planner_uncertainty(url, request_text, city):
+    with client(url, city=city, budget=900) as c:
+        reply = say(c, request_text)
+        assert "search_restaurants" in reply["tools"]
+        if "Spice House" in request_text:
+            assert reply["kind"] == "unavailable"
+        else:
+            assert reply["kind"] == "preview"
+            if "Darbar" in request_text:
+                assert reply["preview"]["restaurant_id"] == "R058"
+            else:
+                assert all("gluten" not in i["allergens"] for i in reply["preview"]["items"])
+        assert not c.get("orders").json()

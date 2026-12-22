@@ -239,6 +239,17 @@ async def respond(uid, message, emit):
             if getattr(plan, field):
                 state[field] = True
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
+        named = re.search(r"\b(?:from|at) ([a-z]+(?: [a-z]+){1,4} \d+)\b", text)
+        # An explicit restaurant or a constrained meal is enough to search.
+        # Keep uncertain free-form requests on the clarification path.
+        meal = re.fullmatch(
+            r"(?:a )?(?:jain|vegetarian|veg) (?:meal|food|lunch|dinner)(?:,? (?:gluten|dairy|peanut|egg)[ -]free)?",
+            text,
+        )
+        if plan.action == "clarify" and not cart["items"] and (meal or named):
+            plan = plan.model_copy(
+                update={"action": "order", "query": "", "cuisine": "", "items": []}
+            )
         if plan.action == "clarify":
             state["pending_request"] = {
                 key: getattr(plan, key)
@@ -328,8 +339,8 @@ async def respond(uid, message, emit):
             filters["cuisine"] = cuisine
         elif re.search(r"\b(lunch|dinner|meal)\b", text):
             filters["meal_only"] = True
-        named = re.search(r"\bfrom ([a-z ]+ \d+)\b", text)
         if named:
+            filters.pop("cuisine", None)
             filters["query"] = named[1]
         if swap and "less spicy" in text:
             level = target["spice_level"]
@@ -371,6 +382,8 @@ async def respond(uid, message, emit):
             filters["max_price"] = limits["max_total"] // n
         matches = await call("search_restaurants", **filters, limit=20)
         options = matching(matches, "" if named else filters.get("query", ""))
+        if named:
+            options = [(r, d) for r, d in options if r["name"].lower() == named[1]]
         if not options:
             reason = " ".join(matches["notes"]) or f"No matching dish in {city}."
             if any(k in reason for k in ("budget", "ETA", "spice")):
