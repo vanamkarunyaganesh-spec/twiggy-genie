@@ -3,7 +3,7 @@ from evals.run import cases, score, summary
 
 def test_ambiguous_cart_is_failure_and_early_order_is_detected():
     case = cases()[3]
-    assert len(cases()) == 50
+    assert len(cases()) == 62
     row = dict(
         items=[],
         total=0,
