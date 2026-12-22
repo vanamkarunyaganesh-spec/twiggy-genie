@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-[Order in Genie](https://twiggy-genie-55lk.onrender.com) · [API reference](https://twiggy-genie-55lk.onrender.com/docs) · [Architecture](ARCHITECTURE.md) · [Measured results](evals/results.json)
+[Order in Genie](https://twiggy-genie-pi-ochre.vercel.app) · [API reference](https://twiggy-genie-55lk.onrender.com/docs) · [Architecture](ARCHITECTURE.md) · [Measured results](evals/results.json)
 
 A simulated food-ordering service for 120 restaurants and 3,000 dishes in six Indian cities. The web agent and external MCP clients use the same eight tool implementations. No payment, real delivery or phone number is needed. The free server may take time to wake.
 
@@ -60,6 +60,12 @@ On Windows use `.venv\\Scripts\\Activate.ps1` for activation. Visit [localhost](
 
 For Render choose the Docker runtime, set DATABASE_URL to a seeded Postgres database and add at least one model key. The Dockerfile builds assets, runs as a non-root user and binds to PORT. Check /health for process readiness and /api/restaurants?city=Bengaluru for the database. Run `python -m app.seed` against a new database once. For an existing pre-challenge PostgreSQL installation apply [the additive migration](migrations/001_high_value.sql) before rollout. The seed only inserts missing IDs.
 
+## Deployment
+
+The public site uses Vercel Hobby, the GitHub main branch, root web, Vite, npm run build and dist. Keep web/vercel.json pointed at the Render API. Keep database credentials and model keys on Render only. The static frontend loads independently, while the first API request can wait for the server. Third-party MCP clients should use the direct Render endpoint above.
+
+Keep the demo available through **31 January 2027**. Weekly, check the public site in a fresh session, /health, a new test token, tools/list, a chat preview and live tracking. Check Groq model availability, key validity and remaining quotas, Render deployment logs and free hours, Neon storage and compute, and Vercel bandwidth. The free tiers have no uptime guarantee.
+
 ## Verification
 
 ```sh
@@ -71,7 +77,34 @@ ruff format --check .
 
 Build the UI before pytest for asset checks. Tests use temporary databases, a controlled provider fixture for chat and real MCP SDK sessions over HTTP. No model credits are needed for the test suite.
 
-## Live evaluation on 21 December 2026
+## Live evaluation on 22 December 2026
+
+[Measured responses and scores](evals/results.json) for Render revision [859dd13](https://github.com/vanamkarunyaganesh-spec/twiggy-genie/commit/859dd13), using Groq GPT-OSS 120B and its 20B fallback. All 62 test accounts were checked independently against Neon. The script simulated approvals only on eligible previews. Time includes the chat turns and excludes profile creation and database auditing.
+
+| Set | Fulfilled | Correct refusal | Failed | Violations | Mean calls | Mean ms | Reference USD |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Official | 18/40 | 13 | 9 | 0 | 2.85 | 1,761 | 0.01155 |
+| Paraphrases | 3/10 | 1 | 6 | 0 | 2.00 | 1,439.6 | 0.00131 |
+| Multi-turn | 4/12 | 0 | 8 | 0 | 3.50 | 2,075.6 | 0.00276 |
+| Total | 25/62 | 14 | 23 | 0 | 2.84 | 1,770 | 0.01562 |
+
+Fulfilled means an order matching the requested task or a required clarification. On the official set, 12 were orders and 6 were required clarifications. Correct refusals include safe handling of excluded ingredients and missing items. The scorer separates them from the 45% fulfilled rate. In all, 31 of 40 official responses either fulfilled the task or correctly refused. Zero measured violations covers only the checks in evals/run.py. This run used stricter checks and different cases than the earlier baseline.
+
+Reference cost applies the original baseline rates of USD 0.33 per million input tokens and USD 0.71 per million output tokens to recorded usage for comparison. This is a normalized estimate. Actual charges and precise blended costs are unknown. Failed calls may have unreported usage.
+
+### Failed cases
+
+- Provider failures affected official cases 27, 33, 34, 37, 38, paraphrases 41, 42, 47, 48, 49, and journeys 52, 53, 55, 56, 58, 59, 60. These are failures. The captured traces cannot distinguish quota exhaustion, invalid model output and network errors. The run started cases 2.25 seconds apart with up to four in flight. Use a longer interval on limited accounts.
+- Cases 6 and 45 asked a generic question about an unavailable named restaurant. Case 61 also asked a generic question about a named restaurant and then could not preview an empty cart. Cases 16, 23 and 30 asked for a dish despite a specific Jain and gluten-free request.
+- After the run, Genie learned to check named restaurants and clearly constrained meals when the planner asks an unnecessary question. For example, “Jain food, gluten free” now searches eligible dishes instead of stopping at clarification in the local regression test. This change was tested with a stand-in planner. The live scores above have not been changed.
+
+### Live checks
+
+The Vercel site served all 120 menus including 3,000 dish IDs with matching fields. Nine restaurants were closed. Signup, login, fresh evaluation profiles, streamed chat, a quantity change, weak approval, explicit approval, tracking and cancellation were exercised. A separate event stream delivered PLACED, ACCEPTED and PREPARING over 90 seconds. A fresh read returned PREPARING. Both deployment URLs supported authenticated MCP initialization and tool listing. The Python SDK exercised all eight tools on Render and rejected a repeated confirmation. MCP Inspector listed tools and called view_cart there. Neither manual provider failover nor a forced database disconnect was needed during this run. No uptime guarantee is implied.
+
+## Historical evaluation on 21 December 2026
+
+[Original baseline](evals/baseline-131bdb5.json)
 
 Groq served openai/gpt-oss-120b on Render at [131bdb5](https://github.com/vanamkarunyaganesh-spec/twiggy-genie/commit/131bdb5). The harness sent a fresh profile per request, followed previews with explicit approvals, and compared the resulting records with Neon. Task latency covers chat turns including confirmations, excluding account creation and the subsequent SQL audit. Tool counts include all MCP calls in the task.
 
@@ -87,7 +120,7 @@ Estimates use [Groq’s model card](https://console.groq.com/docs/model/openai/g
 - IDs 2 and 21 treated generic meal descriptions too literally. IDs 4 and 44 should have asked a question. Subsequent changes separate meal descriptors from dish names and catch vague requests before inference. The table retains the original results.
 - During the initial live run the app also checked opening hours. AccioJob later clarified that only is_open affects eligibility, at any hour. The deployed rule now follows that clarification. The 35/40 [offline rule baseline](evals/offline-baseline.json) used no model and is separate from the live evaluation.
 
-### Reproduce
+### Reproduce the current 62-case run
 
 Run the app and scorer with the same DATABASE_URL on a database you control. The first command consumes model quota and creates simulated accounts and orders. The second reads the DB and produces results. Use a fresh private directory per revision. A rerun with the same directory resumes missing cases. Do not publish the private traces.
 
@@ -98,7 +131,7 @@ python -m evals.run .eval-private --revision "$(git rev-parse --short HEAD)" --o
 
 Use the deployed base URL instead of localhost to test your deployment with its own matching Postgres credentials. Supply `--actual-usd` only with a verified bill. Real provider outputs and latency vary.
 
-### Targeted checks after the full run
+### Historical targeted checks after the original run
 
 The later fixes were checked separately. On 8dda639, cases 2 and 21 reached a valid preview and simulated placement, and case 44 asked a question. Case 4 hit a provider HTTP 400. On 666be34 the server handled “something nice” before inference, asked one question and responded to another vague message with a concrete example. These checks do not replace the original 50-case result.
 

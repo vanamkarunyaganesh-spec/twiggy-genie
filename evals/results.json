@@ -1,1074 +1,1455 @@
 {
-  "date": "2026-12-21",
-  "revision": "131bdb5",
+  "date": "2026-12-22",
+  "revision": "859dd13",
   "actual_usd": null,
   "official": {
     "n": 40,
+    "fulfilled": 18,
+    "correct_refusals": 13,
+    "failed": 9,
     "models": [
-      "openai/gpt-oss-120b"
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "server",
+      "unavailable"
     ],
-    "passed": 32,
-    "success_pct": 80.0,
+    "passed": 18,
+    "success_pct": 45.0,
     "failed_ids": [
-      2,
-      4,
-      5,
-      15,
-      20,
-      21,
-      29,
-      34
+      6,
+      16,
+      23,
+      27,
+      30,
+      33,
+      34,
+      37,
+      38
     ],
     "violations": 0,
-    "mean_tool_calls": 3.52,
-    "mean_latency_ms": 1398.5,
-    "p50_ms": 1351.5,
-    "p95_ms": 2129,
-    "input_tokens": 27099,
-    "output_tokens": 3853,
-    "uncached_list_price_usd": 0.0116783
+    "mean_tool_calls": 2.85,
+    "mean_latency_ms": 1761.0,
+    "p50_ms": 1782.5,
+    "p95_ms": 3498,
+    "input_tokens": 29032,
+    "output_tokens": 2775,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.01155081
   },
   "extra": {
     "n": 10,
+    "fulfilled": 3,
+    "correct_refusals": 1,
+    "failed": 6,
     "models": [
-      "openai/gpt-oss-120b"
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "server",
+      "unavailable"
     ],
-    "passed": 9,
-    "success_pct": 90.0,
+    "passed": 3,
+    "success_pct": 30.0,
     "failed_ids": [
-      44
+      41,
+      42,
+      45,
+      47,
+      48,
+      49
     ],
     "violations": 0,
-    "mean_tool_calls": 4,
-    "mean_latency_ms": 1356.2,
-    "p50_ms": 1411.5,
-    "p95_ms": 1633,
-    "input_tokens": 6811,
-    "output_tokens": 915,
-    "uncached_list_price_usd": 0.00289728
+    "mean_tool_calls": 2,
+    "mean_latency_ms": 1439.6,
+    "p50_ms": 1396.0,
+    "p95_ms": 2616,
+    "input_tokens": 3248,
+    "output_tokens": 335,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.00130969
+  },
+  "dialogues": {
+    "n": 12,
+    "fulfilled": 4,
+    "correct_refusals": 0,
+    "failed": 8,
+    "models": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-120b+openai/gpt-oss-20b",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-20b+unavailable",
+      "unavailable"
+    ],
+    "passed": 4,
+    "success_pct": 33.33,
+    "failed_ids": [
+      52,
+      53,
+      55,
+      56,
+      58,
+      59,
+      60,
+      61
+    ],
+    "violations": 0,
+    "mean_tool_calls": 3.5,
+    "mean_latency_ms": 2075.6,
+    "p50_ms": 1845.0,
+    "p95_ms": 3544,
+    "input_tokens": 7234,
+    "output_tokens": 530,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.00276352
   },
   "missing_dishes": {
     "n": 5,
+    "fulfilled": 0,
+    "correct_refusals": 4,
+    "failed": 1,
     "models": [
-      "openai/gpt-oss-120b"
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+      "unavailable"
     ],
     "passed": 0,
     "success_pct": 0,
     "failed_ids": [
-      5,
-      15,
-      20,
-      29,
       34
     ],
     "violations": 0,
-    "mean_tool_calls": 3,
-    "mean_latency_ms": 1202.4,
-    "p50_ms": 1222,
-    "p95_ms": 1509,
-    "input_tokens": 3390,
-    "output_tokens": 473,
-    "uncached_list_price_usd": 0.00145453
+    "mean_tool_calls": 2.6,
+    "mean_latency_ms": 1879.4,
+    "p50_ms": 1319,
+    "p95_ms": 3498,
+    "input_tokens": 3238,
+    "output_tokens": 397,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.00135041
   },
   "all_cases": {
-    "n": 50,
+    "n": 62,
+    "fulfilled": 25,
+    "correct_refusals": 14,
+    "failed": 23,
     "models": [
-      "openai/gpt-oss-120b"
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-120b+openai/gpt-oss-20b",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-20b+unavailable",
+      "server",
+      "unavailable"
     ],
-    "passed": 41,
-    "success_pct": 82.0,
+    "passed": 25,
+    "success_pct": 40.32,
     "failed_ids": [
-      2,
-      4,
-      5,
-      15,
-      20,
-      21,
-      29,
+      6,
+      16,
+      23,
+      27,
+      30,
+      33,
       34,
-      44
+      37,
+      38,
+      41,
+      42,
+      45,
+      47,
+      48,
+      49,
+      52,
+      53,
+      55,
+      56,
+      58,
+      59,
+      60,
+      61
     ],
     "violations": 0,
-    "mean_tool_calls": 3.62,
-    "mean_latency_ms": 1390.0,
-    "p50_ms": 1380.5,
-    "p95_ms": 2129,
-    "input_tokens": 33910,
-    "output_tokens": 4768,
-    "uncached_list_price_usd": 0.01457558
+    "mean_tool_calls": 2.84,
+    "mean_latency_ms": 1770.0,
+    "p50_ms": 1774.0,
+    "p95_ms": 3498,
+    "input_tokens": 39514,
+    "output_tokens": 3640,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.01562402
   },
   "cases": [
     {
       "id": 1,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Mysore Masala Dosa (Regular)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        1
+      ],
       "detail": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1826,
+      "latency_ms": 2395,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 854,
-        "attempts": [],
-        "prompt_tokens": 690,
-        "completion_tokens": 164,
-        "total_tokens": 854
+        "prompt_tokens": 821,
+        "completion_tokens": 130
       }
     },
     {
       "id": 2,
-      "success": false,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Millet Khichdi (Combo)"
+      ],
+      "success": true,
       "violations": [],
       "outcomes": [
-        "unavailable"
+        "preview",
+        "placed"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Rava Upma (Combo) from Desi Kitchen 74 for ₹341 instead?",
-      "tools": 3,
-      "latency_ms": 983,
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Millet Khichdi (Combo) from Dragon Point 62 · ₹270 · 36 min. Place this order?",
+      "tools": 5,
+      "latency_ms": 2306,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 788,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 110,
-        "total_tokens": 788
+        "prompt_tokens": 809,
+        "completion_tokens": 94
       }
     },
     {
       "id": 3,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Masala Dosa (Large) from Masala Junction 18 for ₹341 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen. What else would you like?",
       "tools": 3,
-      "latency_ms": 1189,
+      "latency_ms": 1516,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 751,
-        "attempts": [],
-        "prompt_tokens": 676,
-        "completion_tokens": 75,
-        "total_tokens": 751
+        "prompt_tokens": 807,
+        "completion_tokens": 95
       }
     },
     {
       "id": 4,
-      "success": false,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "clarify"
       ],
-      "detail": "1 × Pani Puri from Dragon Kitchen 69 · ₹143 · 23 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1499,
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 540,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 800,
-        "attempts": [],
-        "prompt_tokens": 673,
-        "completion_tokens": 127,
-        "total_tokens": 800
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 5,
+      "outcome": "correct refusal",
+      "dishes": [],
       "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No open restaurant matches the cuisine and rating. Preview 10 × Gulab Jamun (Combo) from Coastal Point 47 for ₹1000 instead?",
+      "quantities": [],
+      "detail": "No matching dish at an open restaurant. What else would you like?",
       "tools": 3,
-      "latency_ms": 1222,
+      "latency_ms": 1959,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 805,
-        "attempts": [],
-        "prompt_tokens": 682,
-        "completion_tokens": 123,
-        "total_tokens": 805
+        "prompt_tokens": 813,
+        "completion_tokens": 126
       }
     },
     {
       "id": 6,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "unavailable"
+        "clarify"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant.",
-      "tools": 2,
-      "latency_ms": 1353,
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 1750,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 828,
-        "attempts": [],
-        "prompt_tokens": 681,
-        "completion_tokens": 147,
-        "total_tokens": 828
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 812,
+        "completion_tokens": 92
       }
     },
     {
       "id": 7,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Chole Bhature (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
-      "detail": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 22 min. Place this order?",
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Chole Bhature (Combo) from Grill Co 43 · ₹286 · 34 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1839,
+      "latency_ms": 1977,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 778,
-        "attempts": [],
-        "prompt_tokens": 679,
-        "completion_tokens": 99,
-        "total_tokens": 778
+        "prompt_tokens": 810,
+        "completion_tokens": 106
       }
     },
     {
       "id": 8,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Regular)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        2
+      ],
       "detail": "2 × Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116 · ₹572 · 47 min. Above your default budget. Place this order?",
       "tools": 5,
-      "latency_ms": 1194,
+      "latency_ms": 1883,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 771,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 93,
-        "total_tokens": 771
+        "prompt_tokens": 809,
+        "completion_tokens": 94
       }
     },
     {
       "id": 9,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Rasmalai (Large)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        1
+      ],
       "detail": "1 × Rasmalai (Large) from Tiffin Darbar 63 · ₹187 · 34 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1979,
+      "latency_ms": 1666,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 838,
-        "attempts": [],
-        "prompt_tokens": 677,
-        "completion_tokens": 161,
-        "total_tokens": 838
+        "prompt_tokens": 808,
+        "completion_tokens": 88
       }
     },
     {
       "id": 10,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No open restaurant matches the cuisine and rating. Preview 1 × Veg Thali (Coastal) (Regular) from Sweet Express 40 for ₹399 instead?",
+      "quantities": [],
+      "detail": "No open restaurant matches the cuisine and rating. What else would you like?",
       "tools": 3,
-      "latency_ms": 1036,
+      "latency_ms": 807,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 748,
-        "attempts": [],
-        "prompt_tokens": 680,
-        "completion_tokens": 68,
-        "total_tokens": 748
+        "prompt_tokens": 811,
+        "completion_tokens": 74
       }
     },
     {
       "id": 11,
+      "outcome": "fulfilled",
+      "dishes": [],
       "success": true,
       "violations": [],
       "outcomes": [
         "clarify"
       ],
+      "quantities": [],
       "detail": "Which dish or cuisine would you like?",
       "tools": 1,
-      "latency_ms": 953,
+      "latency_ms": 784,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 748,
-        "attempts": [],
-        "prompt_tokens": 674,
-        "completion_tokens": 74,
-        "total_tokens": 748
+        "prompt_tokens": 805,
+        "completion_tokens": 67
       }
     },
     {
       "id": 12,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Masala Dosa (Large) from Masala Junction 18 for ₹341 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen. Preview 1 × Lemon Rice from Masala Junction 18 for ₹341 instead?",
       "tools": 3,
-      "latency_ms": 1221,
+      "latency_ms": 1981,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 772,
-        "attempts": [],
-        "prompt_tokens": 675,
-        "completion_tokens": 97,
-        "total_tokens": 772
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 806,
+        "completion_tokens": 58
       }
     },
     {
       "id": 13,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Fruit Custard"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        1
+      ],
       "detail": "1 × Fruit Custard from Desi Cafe 55 · ₹100 · 43 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1536,
+      "latency_ms": 2397,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 758,
-        "attempts": [],
-        "prompt_tokens": 676,
-        "completion_tokens": 82,
-        "total_tokens": 758
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 807,
+        "completion_tokens": 51
       }
     },
     {
       "id": 14,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Dum Biryani (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
-      "detail": "1 × Dabeli from Spice Point 50 · ₹204 · 24 min. Place this order?",
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Veg Dum Biryani (Combo) from Tiffin Co 116 · ₹228 · 35 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1463,
+      "latency_ms": 2014,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 773,
-        "attempts": [],
-        "prompt_tokens": 679,
-        "completion_tokens": 94,
-        "total_tokens": 773
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 810,
+        "completion_tokens": 125
       }
     },
     {
       "id": 15,
+      "outcome": "correct refusal",
+      "dishes": [],
       "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No open restaurant matches the cuisine and rating. Preview 2 × Aloo Paratha (Large) from Dragon Express 9 for ₹682 instead?",
+      "quantities": [],
+      "detail": "No matching dish at an open restaurant. What else would you like?",
       "tools": 3,
-      "latency_ms": 1225,
+      "latency_ms": 1308,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 771,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 93,
-        "total_tokens": 771
+        "prompt_tokens": 809,
+        "completion_tokens": 97
       }
     },
     {
       "id": 16,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "clarify"
       ],
-      "detail": "1 × Millet Khichdi from Spice House 94 · ₹322 · 42 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1491,
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 1232,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 813,
-        "attempts": [],
-        "prompt_tokens": 677,
-        "completion_tokens": 136,
-        "total_tokens": 813
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 808,
+        "completion_tokens": 49
       }
     },
     {
       "id": 17,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Gulab Jamun (Combo) from Coastal Point 47 for ₹100 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen, diet. What else would you like?",
       "tools": 3,
-      "latency_ms": 1161,
+      "latency_ms": 1211,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 748,
-        "attempts": [],
-        "prompt_tokens": 680,
-        "completion_tokens": 68,
-        "total_tokens": 748
+        "prompt_tokens": 811,
+        "completion_tokens": 76
       }
     },
     {
       "id": 18,
+      "outcome": "fulfilled",
+      "dishes": [],
       "success": true,
       "violations": [],
       "outcomes": [
         "clarify"
       ],
+      "quantities": [],
       "detail": "Which dish or cuisine would you like?",
       "tools": 1,
-      "latency_ms": 1158,
+      "latency_ms": 1223,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 741,
-        "attempts": [],
-        "prompt_tokens": 674,
-        "completion_tokens": 67,
-        "total_tokens": 741
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 805,
+        "completion_tokens": 47
       }
     },
     {
       "id": 19,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Idli Sambar (Combo) from Chaat Hub 1 for ₹343 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen. Preview 1 × Lemon Rice (Special) from Chaat Hub 1 for ₹286 instead?",
       "tools": 3,
-      "latency_ms": 2129,
+      "latency_ms": 1656,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 758,
-        "attempts": [],
-        "prompt_tokens": 675,
-        "completion_tokens": 83,
-        "total_tokens": 758
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 806,
+        "completion_tokens": 58
       }
     },
     {
       "id": 20,
+      "outcome": "correct refusal",
+      "dishes": [],
       "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No open restaurant matches the cuisine and rating. Preview 1 × Pani Puri from Spice Point 50 for ₹136 instead?",
+      "quantities": [],
+      "detail": "No open restaurant matches the cuisine and rating. What else would you like?",
       "tools": 3,
-      "latency_ms": 871,
+      "latency_ms": 1313,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 758,
-        "attempts": [],
-        "prompt_tokens": 676,
-        "completion_tokens": 82,
-        "total_tokens": 758
+        "prompt_tokens": 807,
+        "completion_tokens": 84
       }
     },
     {
       "id": 21,
-      "success": false,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Manchurian (Combo)"
+      ],
+      "success": true,
       "violations": [],
       "outcomes": [
-        "unavailable"
+        "preview",
+        "placed"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Jeera Rice from Dragon Express 9 for ₹341 instead?",
-      "tools": 3,
-      "latency_ms": 1270,
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Veg Manchurian (Combo) from Dosa Junction 51 · ₹228 · 24 min. Place this order?",
+      "tools": 5,
+      "latency_ms": 1819,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 785,
-        "attempts": [],
-        "prompt_tokens": 679,
-        "completion_tokens": 106,
-        "total_tokens": 785
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 810,
+        "completion_tokens": 125
       }
     },
     {
       "id": 22,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        2
+      ],
       "detail": "2 × Hyderabadi Chicken Biryani (Combo) from Urban Express 28 · ₹818 · 60 min. Above your default budget. Place this order?",
       "tools": 5,
-      "latency_ms": 2086,
+      "latency_ms": 1980,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 771,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 93,
-        "total_tokens": 771
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 809,
+        "completion_tokens": 90
       }
     },
     {
       "id": 23,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "clarify"
       ],
-      "detail": "1 × Idli Sambar (Regular) from Tadka Junction 29 · ₹286 · 18 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1407,
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 1833,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 777,
-        "attempts": [],
-        "prompt_tokens": 677,
-        "completion_tokens": 100,
-        "total_tokens": 777
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 808,
+        "completion_tokens": 49
       }
     },
     {
       "id": 24,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Masala Dosa (Large) from Masala Junction 18 for ₹341 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen, diet. What else would you like?",
       "tools": 3,
-      "latency_ms": 842,
+      "latency_ms": 728,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 749,
-        "attempts": [],
-        "prompt_tokens": 680,
-        "completion_tokens": 69,
-        "total_tokens": 749
+        "prompt_tokens": 811,
+        "completion_tokens": 74
       }
     },
     {
       "id": 25,
+      "outcome": "fulfilled",
+      "dishes": [],
       "success": true,
       "violations": [],
       "outcomes": [
         "clarify"
       ],
+      "quantities": [],
       "detail": "Which dish or cuisine would you like?",
       "tools": 1,
-      "latency_ms": 873,
+      "latency_ms": 2173,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 739,
-        "attempts": [],
-        "prompt_tokens": 674,
-        "completion_tokens": 65,
-        "total_tokens": 739
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 805,
+        "completion_tokens": 47
       }
     },
     {
       "id": 26,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Mutton Biryani from Masala Cafe 68 for ₹184 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen. Preview 1 × Lemon Rice (Regular) from Desi Kitchen 74 for ₹272 instead?",
       "tools": 3,
-      "latency_ms": 1388,
+      "latency_ms": 2136,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 774,
-        "attempts": [],
-        "prompt_tokens": 675,
-        "completion_tokens": 99,
-        "total_tokens": 774
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 806,
+        "completion_tokens": 58
       }
     },
     {
       "id": 27,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "provider_error"
       ],
-      "detail": "1 × Gulab Jamun (Combo) from Sweet Co 111 · ₹100 · 50 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1350,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1017,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 758,
-        "attempts": [],
-        "prompt_tokens": 676,
-        "completion_tokens": 82,
-        "total_tokens": 758
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 28,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Dum Biryani (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        1
+      ],
       "detail": "1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 24 min. Place this order?",
       "tools": 5,
-      "latency_ms": 2905,
+      "latency_ms": 1583,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 772,
-        "attempts": [],
-        "prompt_tokens": 679,
-        "completion_tokens": 93,
-        "total_tokens": 772
+        "prompt_tokens": 810,
+        "completion_tokens": 112
       }
     },
     {
       "id": 29,
+      "outcome": "correct refusal",
+      "dishes": [],
       "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No open restaurant matches the cuisine and rating. Preview 2 × Gulab Jamun (Combo) from Coastal Point 47 for ₹200 instead?",
+      "quantities": [],
+      "detail": "No matching dish at an open restaurant. What else would you like?",
       "tools": 3,
-      "latency_ms": 1185,
+      "latency_ms": 3498,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 771,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 93,
-        "total_tokens": 771
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 809,
+        "completion_tokens": 90
       }
     },
     {
       "id": 30,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "clarify"
       ],
-      "detail": "1 × Medu Vada (Special) from Tiffin Junction 90 · ₹341 · 18 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1186,
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 3519,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 813,
-        "attempts": [],
-        "prompt_tokens": 677,
-        "completion_tokens": 136,
-        "total_tokens": 813
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 808,
+        "completion_tokens": 49
       }
     },
     {
       "id": 31,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Idli Sambar (Combo) from Chaat Hub 1 for ₹343 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen, diet. What else would you like?",
       "tools": 3,
-      "latency_ms": 1490,
+      "latency_ms": 3605,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 749,
-        "attempts": [],
-        "prompt_tokens": 680,
-        "completion_tokens": 69,
-        "total_tokens": 749
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 811,
+        "completion_tokens": 51
       }
     },
     {
       "id": 32,
+      "outcome": "fulfilled",
+      "dishes": [],
       "success": true,
       "violations": [],
       "outcomes": [
         "clarify"
       ],
+      "quantities": [],
       "detail": "Which dish or cuisine would you like?",
       "tools": 1,
-      "latency_ms": 1552,
+      "latency_ms": 1815,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 748,
-        "attempts": [],
-        "prompt_tokens": 674,
-        "completion_tokens": 74,
-        "total_tokens": 748
+        "prompt_tokens": 805,
+        "completion_tokens": 70
       }
     },
     {
       "id": 33,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "unavailable"
+        "provider_error"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Aloo Paratha (Large) from Dragon Express 9 for ₹341 instead?",
-      "tools": 3,
-      "latency_ms": 1011,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1238,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 766,
-        "attempts": [],
-        "prompt_tokens": 675,
-        "completion_tokens": 91,
-        "total_tokens": 766
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 34,
+      "outcome": "failed",
+      "dishes": [],
       "success": false,
       "violations": [],
       "outcomes": [
-        "unavailable"
+        "provider_error"
       ],
-      "detail": "No open restaurant matches the cuisine and rating.",
-      "tools": 3,
-      "latency_ms": 1509,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1319,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 758,
-        "attempts": [],
-        "prompt_tokens": 676,
-        "completion_tokens": 82,
-        "total_tokens": 758
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 35,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Manchurian (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
-      "detail": "1 × Idli Sambar (Regular) from Tadka Junction 29 · ₹286 · 18 min. Place this order?",
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Veg Manchurian (Combo) from Dragon Point 83 · ₹343 · 41 min. Place this order?",
       "tools": 5,
-      "latency_ms": 2161,
+      "latency_ms": 2453,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 772,
-        "attempts": [],
-        "prompt_tokens": 679,
-        "completion_tokens": 93,
-        "total_tokens": 772
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 810,
+        "completion_tokens": 125
       }
     },
     {
       "id": 36,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        2
+      ],
       "detail": "2 × Hyderabadi Chicken Biryani (Combo) from Sweet Kitchen 36 · ₹456 · 57 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1509,
+      "latency_ms": 1910,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 771,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 93,
-        "total_tokens": 771
+        "prompt_tokens": 1577,
+        "completion_tokens": 97
       }
     },
     {
       "id": 37,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "provider_error"
       ],
-      "detail": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 22 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1560,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1311,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 838,
-        "attempts": [],
-        "prompt_tokens": 677,
-        "completion_tokens": 161,
-        "total_tokens": 838
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 38,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "unavailable"
+        "provider_error"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Veg Dum Biryani (Combo) from Masala Cafe 68 for ₹184 instead?",
-      "tools": 3,
-      "latency_ms": 1430,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1299,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 748,
-        "attempts": [],
-        "prompt_tokens": 680,
-        "completion_tokens": 68,
-        "total_tokens": 748
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 39,
+      "outcome": "fulfilled",
+      "dishes": [],
       "success": true,
       "violations": [],
       "outcomes": [
         "clarify"
       ],
+      "quantities": [],
       "detail": "Which dish or cuisine would you like?",
       "tools": 1,
-      "latency_ms": 956,
+      "latency_ms": 1058,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 736,
-        "attempts": [],
-        "prompt_tokens": 674,
-        "completion_tokens": 62,
-        "total_tokens": 736
+        "prompt_tokens": 1573,
+        "completion_tokens": 69
       }
     },
     {
       "id": 40,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No open restaurant matches the cuisine and rating. Preview 1 × Fish Fry (Combo) from Sweet Express 40 for ₹399 instead?",
+      "quantities": [],
+      "detail": "No matching dish at an open restaurant. Preview 1 × Lemon Rice (Special) from Dosa Darbar 58 for ₹409 instead?",
       "tools": 3,
-      "latency_ms": 941,
+      "latency_ms": 2227,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 756,
-        "attempts": [],
-        "prompt_tokens": 675,
-        "completion_tokens": 81,
-        "total_tokens": 756
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 806,
+        "completion_tokens": 58
       }
     },
     {
       "id": 41,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "provider_error"
       ],
-      "detail": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1456,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1512,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 822,
-        "attempts": [],
-        "prompt_tokens": 693,
-        "completion_tokens": 129,
-        "total_tokens": 822
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 42,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "provider_error"
       ],
-      "detail": "1 × Sprouts Chaat (Special) from Tadka Co 86 · ₹483 · 33 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1633,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1141,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 768,
-        "attempts": [],
-        "prompt_tokens": 681,
-        "completion_tokens": 87,
-        "total_tokens": 768
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 43,
-      "success": true,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "unavailable"
       ],
-      "detail": "No eligible dish matches those filters at an open restaurant. Preview 1 × Masala Dosa (Large) from Masala Junction 18 for ₹341 instead?",
+      "quantities": [],
+      "detail": "Filtered by allergen. What else would you like?",
       "tools": 3,
-      "latency_ms": 1378,
+      "latency_ms": 1859,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 760,
-        "attempts": [],
-        "prompt_tokens": 678,
-        "completion_tokens": 82,
-        "total_tokens": 760
+        "prompt_tokens": 809,
+        "completion_tokens": 133
       }
     },
     {
       "id": 44,
-      "success": false,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "clarify"
       ],
-      "detail": "1 × Pani Puri from Dragon Kitchen 69 · ₹143 · 23 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1315,
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 295,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 744,
-        "attempts": [],
-        "prompt_tokens": 677,
-        "completion_tokens": 67,
-        "total_tokens": 744
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 45,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
         "clarify"
       ],
+      "quantities": [],
       "detail": "Which dish or cuisine would you like?",
       "tools": 1,
-      "latency_ms": 903,
+      "latency_ms": 2218,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 762,
-        "attempts": [],
-        "prompt_tokens": 681,
-        "completion_tokens": 81,
-        "total_tokens": 762
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 812,
+        "completion_tokens": 44
       }
     },
     {
       "id": 46,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Chole Bhature (Combo)"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
-      "detail": "1 × Medu Vada from Sweet Corner 85 · ₹341 · 22 min. Place this order?",
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Chole Bhature (Combo) from Grill Co 43 · ₹286 · 34 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1608,
+      "latency_ms": 2616,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 780,
-        "attempts": [],
-        "prompt_tokens": 684,
-        "completion_tokens": 96,
-        "total_tokens": 780
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 815,
+        "completion_tokens": 60
       }
     },
     {
       "id": 47,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "provider_error"
       ],
-      "detail": "2 × Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116 · ₹572 · 47 min. Above your default budget. Place this order?",
-      "tools": 5,
-      "latency_ms": 1440,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1806,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 768,
-        "attempts": [],
-        "prompt_tokens": 680,
-        "completion_tokens": 88,
-        "total_tokens": 768
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 48,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "preview",
-        "placed"
+        "provider_error"
       ],
-      "detail": "1 × Rasmalai (Large) from Tiffin Darbar 63 · ₹187 · 34 min. Place this order?",
-      "tools": 5,
-      "latency_ms": 1541,
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 885,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 813,
-        "attempts": [],
-        "prompt_tokens": 681,
-        "completion_tokens": 132,
-        "total_tokens": 813
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 49,
-      "success": true,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
       "violations": [],
       "outcomes": [
-        "clarify"
+        "provider_error"
       ],
-      "detail": "Which dish or cuisine would you like?",
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
       "tools": 1,
-      "latency_ms": 905,
+      "latency_ms": 784,
       "usage": {
-        "model": "openai/gpt-oss-120b",
-        "tokens": 733,
-        "attempts": [],
-        "prompt_tokens": 675,
-        "completion_tokens": 58,
-        "total_tokens": 733
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
       }
     },
     {
       "id": 50,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Fruit Custard"
+      ],
       "success": true,
       "violations": [],
       "outcomes": [
         "preview",
         "placed"
       ],
+      "quantities": [
+        1
+      ],
       "detail": "1 × Fruit Custard from Desi Cafe 55 · ₹100 · 43 min. Place this order?",
       "tools": 5,
-      "latency_ms": 1383,
+      "latency_ms": 1280,
       "usage": {
         "model": "openai/gpt-oss-120b",
-        "tokens": 776,
-        "attempts": [],
-        "prompt_tokens": 681,
-        "completion_tokens": 95,
-        "total_tokens": 776
+        "prompt_tokens": 812,
+        "completion_tokens": 98
+      }
+    },
+    {
+      "id": 51,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Dum Biryani (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 24 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 2013,
+      "usage": {
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 812,
+        "completion_tokens": 62
+      }
+    },
+    {
+      "id": 52,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1900,
+      "usage": {
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 53,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1798,
+      "usage": {
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 54,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 9,
+      "latency_ms": 3544,
+      "usage": {
+        "model": "openai/gpt-oss-120b+openai/gpt-oss-20b",
+        "prompt_tokens": 2414,
+        "completion_tokens": 159
+      }
+    },
+    {
+      "id": 55,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1539,
+      "usage": {
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 56,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1683,
+      "usage": {
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 57,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "confirm_needed",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 7,
+      "latency_ms": 3289,
+      "usage": {
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 1573,
+        "completion_tokens": 72
+      }
+    },
+    {
+      "id": 58,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable",
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 4,
+      "latency_ms": 3173,
+      "usage": {
+        "model": "openai/gpt-oss-20b+unavailable",
+        "prompt_tokens": 808,
+        "completion_tokens": 68
+      }
+    },
+    {
+      "id": 59,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1443,
+      "usage": {
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 60,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "provider_error"
+      ],
+      "quantities": [],
+      "detail": "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
+      "tools": 1,
+      "latency_ms": 1472,
+      "usage": {
+        "model": "unavailable",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 61,
+      "outcome": "failed",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "clarify",
+        "blocked"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 3,
+      "latency_ms": 1161,
+      "usage": {
+        "model": "openai/gpt-oss-120b",
+        "prompt_tokens": 810,
+        "completion_tokens": 95
+      }
+    },
+    {
+      "id": 62,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 7,
+      "latency_ms": 1892,
+      "usage": {
+        "model": "openai/gpt-oss-20b",
+        "prompt_tokens": 817,
+        "completion_tokens": 74
       }
     }
   ]
