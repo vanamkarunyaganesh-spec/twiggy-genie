@@ -11,6 +11,14 @@ A simulated food-ordering service for 120 restaurants and 3,000 dishes in six In
 3. Try “track order” or “cancel my order” while the order is still PLACED or ACCEPTED. Open Ask Genie to see the tool trace, cart and status updates.
 4. Try “something nice”. Genie should ask a question. Use “reset” to clear chat filters between independent requests. The saved profile and cart stay intact.
 
+### Voice, Hinglish and repeat orders
+
+- Tap the microphone in an empty search or chat box, then check or edit the draft. Sending always requires a separate action. Read aloud plays the latest completed reply. Unsupported controls stay hidden. Browser recognition depends on permissions and may use a browser vendor’s remote speech service. Twiggy receives the submitted text. Avoid real personal information.
+- In Bengaluru try “Do masala dosa, moongphali nahi, 800 ke andar”, then “ek kar do”. The app understands selected Hinglish phrases and replies in English.
+- The meal chip in a new chat uses Indian time to suggest a draft. It has no effect on availability. Only the dataset is_open flag decides whether a restaurant can take orders.
+- With an empty cart, “my usual” previews up to five lines from your last non-cancelled order. For a demo, set the budget to ₹1,200 and try “masala dosa and idli”, approve the preview, then ask for your usual. A new checkout needs fresh approval.
+- When the model is unavailable, supported requests show **Menu mode**. An unfamiliar phrase may still require manual ordering. “Reset” clears conversational filters, leaving profile restrictions in force.
+
 ## Connect over MCP
 
 Use Streamable HTTP at `https://twiggy-genie-55lk.onrender.com/mcp`. In a POSIX shell with Python 3 and curl, create a fresh test user. Each call to the token endpoint creates a different account.
@@ -76,6 +84,12 @@ ruff format --check .
 ```
 
 Build the UI before pytest for asset checks. Tests use temporary databases, a controlled provider fixture for chat and real MCP SDK sessions over HTTP. No model credits are needed for the test suite.
+
+## Reliability checks after the evaluation
+
+Revision 3196c8a adds a bounded fallback for menu requests, model cooldowns, voice controls and multi-item repeat orders. Local verification passed 175 Python and 11 web tests, lint, formatting and a production build. Browser tests simulated microphone transcripts and speech synthesis at phone and desktop widths. The tests did not measure transcription accuracy.
+
+A separate SQLite outage drill ran the same 62 tasks with both provider keys empty and the global turn limit raised to 200 for the accelerated run. The scorer recorded 37 fulfilled tasks, 16 correct refusals, nine failures and zero measured constraint violations. Failed cases were 5, 6, 42, 45, 48, 49, 58, 59 and 61. Remaining gaps include free-form phrasing, named restaurant requests and complex edits. These figures describe local rule-based behavior. The live model benchmark below still belongs to its original revision.
 
 ## Live evaluation on 22 December 2026
 
