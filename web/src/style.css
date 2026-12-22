@@ -1230,3 +1230,69 @@ footer {
   font-size: 0.93rem;
   padding: 1rem;
 }
+
+.dictate {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.voice-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--deep);
+  background: #fff0df;
+}
+.voice-button:hover,
+.voice-button[aria-pressed="true"] {
+  background: var(--deep);
+  color: white;
+}
+.voice-note {
+  position: absolute;
+  right: -36px;
+  bottom: calc(100% + 12px);
+  z-index: 4;
+  width: min(226px, 64vw);
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.bubble .replay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--deep);
+  font-size: 13px;
+}
+.meal-ideas {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.meal-ideas button {
+  background: #fffaf4;
+  border: 1px solid #ebc3a9;
+  border-radius: 18px;
+  color: var(--deep);
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 420px) {
+  .ask:has(.dictate) > svg {
+    display: none;
+  }
+  .composer {
+    gap: 5px;
+  }
+}

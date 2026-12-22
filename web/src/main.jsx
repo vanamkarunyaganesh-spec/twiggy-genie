@@ -42,6 +42,7 @@ import {
 import "./style.css";
 import initialPicks from "./picks.json";
 
+import { Dictate } from "./Voice";
 import { Account, Conversation, useGenie } from "./Assistant";
 import { apiData, cartRows } from "./client";
 const quick = [
@@ -496,7 +497,13 @@ function App() {
     <>
       <header>
         <nav className="wrap">
-          <button className="brand" onClick={() => search("")}>
+          <button
+            className="brand"
+            onClick={() => {
+              setDraft("");
+              search("");
+            }}
+          >
             <Logo />
             <strong>
               Twiggy <em>Genie</em>
@@ -573,7 +580,7 @@ function App() {
               <input
                 aria-label="Ask Genie about food"
                 value={draft}
-                maxLength={120}
+                maxLength={500}
                 placeholder="Try “Spicy veg food under ₹300”"
                 onChange={(e) => setDraft(e.target.value)}
               />
@@ -581,10 +588,16 @@ function App() {
                 <button
                   type="button"
                   aria-label="Clear search"
-                  onClick={() => search("")}
+                  onClick={() => {
+                    setDraft("");
+                    search("");
+                  }}
                 >
                   <X />
                 </button>
+              )}
+              {!draft && (
+                <Dictate disabled={Boolean(panel)} onDraft={setDraft} />
               )}
               <button className="send" aria-label="Send to Genie">
                 <ArrowUp />
@@ -624,7 +637,13 @@ function App() {
                     : "Picks for you"}
             </h2>
             {query || surprise || onlySaved ? (
-              <button className="reset" onClick={() => search("")}>
+              <button
+                className="reset"
+                onClick={() => {
+                  setDraft("");
+                  search("");
+                }}
+              >
                 Show all <X />
               </button>
             ) : null}

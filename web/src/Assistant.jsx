@@ -1,5 +1,7 @@
 import React, { useRef, useEffect, useState } from "react";
 import { ArrowUp, Sparkles, ShoppingBag, Bike, ArrowRight } from "lucide-react";
+import { Dictate, Replay } from "./Voice";
+import { mealIdea } from "./voice";
 import { total } from "./catalogue";
 import { apiData, readEvents, request, trackEvents } from "./client";
 
@@ -148,18 +150,40 @@ export function Conversation({ genie, cart, edit }) {
   const [draft, setDraft] = useState("");
   const { messages, send, busy, order } = genie;
   const last = messages.at(-1);
+  const idea = mealIdea();
   const log = useRef(null);
   useEffect(() => {
     log.current.scrollTop = log.current.scrollHeight;
   }, [messages]);
   const confirm =
-    last?.kind === "preview" || last?.kind === "second" || last?.alternative;
+    last?.kind === "preview" ||
+    last?.kind === "second" ||
+    last?.kind === "confirm_needed" ||
+    last?.alternative;
   return (
     <div className="genie">
       <div className="conversation" ref={log} role="log">
         <div className="bubble">
           <Sparkles /> Tell me what you’d like, your budget and any ingredients
           to avoid. I’ll show you a preview before ordering.
+          {!messages.length && (
+            <div className="meal-ideas">
+              <button
+                disabled={busy || !!draft}
+                onClick={() => setDraft(idea.draft)}
+              >
+                {idea.label} idea · IST
+              </button>
+              {!cart.length && (
+                <button
+                  disabled={busy || !!draft}
+                  onClick={() => setDraft("My usual")}
+                >
+                  My usual
+                </button>
+              )}
+            </div>
+          )}
         </div>
         {messages.map((m, i) => (
           <div key={i} className={m.user ? "bubble mine" : "bubble"}>
@@ -171,6 +195,7 @@ export function Conversation({ genie, cart, edit }) {
               </div>
             )}
             {m.message || "Checking…"}
+            {m === last && <Replay line={m} />}
             {m.choices?.map((d) => (
               <button
                 className="choice"
@@ -256,6 +281,7 @@ export function Conversation({ genie, cart, edit }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
+        {!draft && <Dictate disabled={busy} onDraft={setDraft} />}
         <button
           className="send"
           aria-label="Send message"
