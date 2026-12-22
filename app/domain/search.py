@@ -32,6 +32,8 @@ class SearchFilters(Preferences):
     query: str = Field(default="", max_length=120)
     cuisine: str | None = None
     veg_only: bool = False
+    jain_only: bool = False
+    meal_only: bool = False
     max_price: int | None = Field(default=None, ge=0)
     min_rating: float = Field(default=0, ge=0, le=5)
     max_eta_minutes: int | None = Field(default=None, ge=0)
@@ -85,8 +87,15 @@ def words(value):
     return {word.removesuffix("s") for word in re.findall(r"\w+", value.casefold())}
 
 
-def candidates(restaurant, dishes, filters, distance, cuisine_fallback=False):
+# Main dishes in the supplied menu. Snacks, sweets, beverages and plain sides are excluded.
+MAINS = set(
+    "dosa thali biryani curry paratha bhature chicken paneer khichdi noodles bowl salad dal manchurian rogan".split()
+)
+
+
+def candidates(restaurant, dishes, filters, distance, cuisine_fallback=False, reasons=None):
     """Yield all eligible dishes before ranking and trimming to three."""
+    reasons = set() if reasons is None else reasons
     query = words(filters.query)
     restaurant_match = len(query) >= 2 and query <= words(restaurant.name)
     cuisine_match = cuisine_fallback and query <= words(restaurant.cuisine)
@@ -94,16 +103,25 @@ def candidates(restaurant, dishes, filters, distance, cuisine_fallback=False):
     for dish in dishes:
         if not (restaurant_match or cuisine_match or query <= words(dish.name)):
             continue
-        if blocked_reason(dish, filters.diet, excluded):
+        if filters.meal_only and not MAINS.intersection(words(dish.name)):
             continue
-        if filters.veg_only and dish.veg_type != "veg":
+        reason = blocked_reason(dish, filters.diet, excluded)
+        if (
+            reason
+            or (filters.veg_only and dish.veg_type != "veg")
+            or (filters.jain_only and not dish.jain_friendly)
+        ):
+            reasons.add("allergen" if reason == "ALLERGEN_VIOLATION" else "diet")
             continue
         if filters.max_price is not None and dish.price > filters.max_price:
+            reasons.add("budget")
             continue
         if not filters.min_spice <= dish.spice_level <= filters.max_spice:
+            reasons.add("spice")
             continue
         minutes = eta_minutes(dish.prep_minutes, distance)
         if filters.max_eta_minutes is not None and minutes > filters.max_eta_minutes:
+            reasons.add("ETA")
             continue
         yield dish_info(dish, minutes)
 
@@ -142,10 +160,11 @@ def search_restaurants(db: Session, filters: SearchFilters):
     fallback = bool(query) and not any(
         query <= words(dish.name) for dishes in groups.values() for dish in dishes
     )
+    reasons = set()
     for r in sorted(by_id.values(), key=lambda x: (-x.rating, x.id)):
         distance = haversine_km(origin, (r.lat, r.lng))
         matches = sorted(
-            candidates(r, groups[r.id], filters, distance, fallback),
+            candidates(r, groups[r.id], filters, distance, fallback, reasons),
             key=lambda item: (-item["rating"], item["price"], item["id"]),
         )
         if matches:
@@ -154,7 +173,9 @@ def search_restaurants(db: Session, filters: SearchFilters):
             break
     if not response["restaurants"]:
         response["notes"].append(
-            "No eligible dish matches those filters at an open restaurant."
+            "Filtered by " + ", ".join(sorted(reasons)) + "."
+            if reasons
+            else "No matching dish at an open restaurant."
         )
     return response
 

@@ -1,6 +1,8 @@
 """Translate a user message into one bounded, non-executable proposal."""
 
 import json
+import time
+from collections import deque
 from typing import Literal
 
 import httpx
@@ -8,11 +10,35 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import settings
 
+recent = deque()
+
+
+def allow_turn(uid, now=None):
+    """Called on the event loop before any provider request."""
+    now = time.monotonic() if now is None else now
+    while recent and now - recent[0][0] >= 60:
+        recent.popleft()
+    if (
+        len(recent) >= settings.global_turns_per_minute
+        or sum(u == uid for _, u in recent) >= settings.user_turns_per_minute
+    ):
+        return False
+    recent.append((now, uid))
+    return True
+
+
+class Item(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    query: str = Field(min_length=1, max_length=90)
+    quantity: int = Field(default=1, ge=1, le=100)
+
 
 class Plan(BaseModel):
+    items: list[Item] = Field(default_factory=list, max_length=5)
+    target: str = Field("", max_length=90)
     model_config = ConfigDict(extra="forbid")
     action: Literal[
-        "order", "options", "quantity", "swap", "clarify", "usual", "preview", "track"
+        "order", "remove", "options", "quantity", "swap", "clarify", "usual", "preview", "track"
     ]
     query: str = Field("", max_length=90)
     cuisine: str = Field("", max_length=40)
@@ -31,6 +57,9 @@ Use order to prepare a cart for a specific dish, cuisine, meal or constrained re
 Use options only for browsing or suggestions. Use clarify for vague requests, unclear edits,
 unknown ingredients, unrelated commands or an edit without a cart. Use quantity to set units,
 swap to replace one item, usual for reordering, preview for review and track for status.
+For multiple distinct dishes use items (one query and quantity per dish, up to five) and leave query empty.
+Set target to the existing cart dish name for remove, quantity and swap, and query to the replacement for swap.
+Use pending_request only for a clarification answer, ignore it for new requests.
 Never authorize a purchase. Do not fabricate a dish or an ID. Use literal English dish words
 in query, singular unless a named restaurant is explicitly requested, then use its complete
 name and number. No quantities, dietary words or adjectives in query unless part of a dish.
@@ -50,7 +79,13 @@ async def plan_meal(message, cart, usage):
             settings.gemini_api_key,
             "https://generativelanguage.googleapis.com/v1beta/openai",
         ),
-        (settings.groq_model, settings.groq_api_key, "https://api.groq.com/openai/v1"),
+        *(
+            (m, settings.groq_api_key, "https://api.groq.com/openai/v1")
+            for m in dict.fromkeys(
+                [settings.groq_model, *map(str.strip, settings.groq_fallback_models.split(","))]
+            )
+            if m
+        ),
     ]
     usage.update(model="unavailable", attempts=[])
     for model, key, base in providers:
@@ -64,7 +99,12 @@ async def plan_meal(message, cart, usage):
                 {
                     "role": "user",
                     "content": json.dumps(
-                        {"cart": context, "request": message}, ensure_ascii=False
+                        {
+                            "cart": context,
+                            "pending_request": cart.get("pending_request"),
+                            "request": message,
+                        },
+                        ensure_ascii=False,
                     ),
                 },
             ],
@@ -104,6 +144,6 @@ async def plan_meal(message, cart, usage):
                 return plan
         except httpx.HTTPStatusError as exc:
             usage["attempts"].append({"model": model, "status": exc.response.status_code})
-        except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
+        except (AttributeError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
             usage["attempts"].append({"model": model, "status": "invalid response or timeout"})
     return None

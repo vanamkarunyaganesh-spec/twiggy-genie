@@ -46,7 +46,8 @@ def test_fences(url):
 
 
 def test_alternative_needs_separate_preview(url):
-    with client(url) as c:
+    # Hyderabad offers vegetarian biryani. Bengaluru has no biryani substitute.
+    with client(url, city="Hyderabad") as c:
         assert say(c, "chicken biryani under 450")["alternative"]
         assert not c.get("cart").json()["items"]
         answer = say(c, "yes")

@@ -13,6 +13,21 @@ async def fake_plan(message, cart, usage):
         return Plan(action="clarify")
     if "make it" in text:
         return Plan(action="quantity")
+    if " and " in text and "dosa" in text:
+        return Plan(
+            action="order",
+            items=[
+                dict(query="masala dosa"),
+                dict(query="coffee" if "coffee" in text else "idli"),
+            ],
+        )
+    if text == "biryani":
+        assert cart["pending_request"]["min_spice"] == 4
+        return Plan(action="order", query="biryani")
+    if text.startswith("swap"):
+        return Plan(action="swap", target="idli", query="vada")
+    if text.startswith("remove"):
+        return Plan(action="remove", target=text.split()[-1])
     if "chicken" in text:
         return Plan(action="order", query="chicken biryani")
     if "dosa" in text:

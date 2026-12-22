@@ -219,6 +219,10 @@ CHANGE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint
 
 @server.tool(annotations=READ)
 async def search_restaurants(
+    meal_only: Annotated[
+        bool, Field(description="Limit generic lunch and dinner to mains.")
+    ] = False,
+    jain_only: Annotated[bool, Field(description="Require Jain-friendly dishes.")] = False,
     query: Annotated[
         str,
         Field(
@@ -256,6 +260,8 @@ async def search_restaurants(
     return await execute(
         Results,
         orders.search,
+        meal_only=meal_only,
+        jain_only=jain_only,
         query=query,
         cuisine=cuisine,
         veg_only=veg_only,
@@ -315,12 +321,23 @@ async def add_to_cart(
             description="Must carry the user’s stated budget in INR for the whole cart, including retries and preview."
         ),
     ] = None,
+    extras: Annotated[
+        list[orders.ExtraLine] | None,
+        Field(
+            description="Up to four additional lines. The whole batch succeeds or fails together."
+        ),
+    ] = None,
+    expected_version: Annotated[
+        int | None, Field(description="If supplied, reject changes since this cart version.")
+    ] = None,
 ) -> CartResult:
-    """Add a dish by ID. Set zero to remove. Replace clears the whole cart, so ask first. Supply any explicit total cap."""
+    """Repeat stated max_total and exclude_allergens on add and preview. Add a dish by ID. Set zero to remove. Replace clears the whole cart, so ask first. Supply any explicit total cap."""
     return await execute(
         CartResult,
         orders.add,
         orders.Add(
+            extras=extras or [],
+            expected_version=expected_version,
             dish_id=dish_id,
             quantity=quantity,
             mode=mode,
@@ -352,7 +369,7 @@ async def preview_order(
         ),
     ] = None,
 ) -> Preview:
-    """Check the full cart. Show items, total and ETA, then await explicit approval. Preview lasts five minutes."""
+    """Repeat stated max_total and exclude_allergens on add and preview. Check the full cart. Show items, total and ETA, then await explicit approval. Preview lasts five minutes."""
     return await execute(
         Preview,
         orders.preview,

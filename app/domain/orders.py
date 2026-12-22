@@ -27,7 +27,15 @@ class Limits(BaseModel):
         return sorted(normalize_allergens(values))
 
 
+class ExtraLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dish_id: str = Field(pattern=r"^D[0-9]{4}$")
+    quantity: int = Field(ge=1, le=100, strict=True)
+
+
 class Add(Limits):
+    extras: list[ExtraLine] = Field(default_factory=list, max_length=4)
+    expected_version: int | None = None
     dish_id: str = Field(pattern=r"^D[0-9]{4}$")
     quantity: int = Field(default=1, ge=0, le=100, strict=True)
     mode: Literal["add", "set"] = "add"
@@ -160,6 +168,24 @@ def contents(db, user_id, limits=None):
 def add(db, user_id, data):
     """Serialize changes and commit only after validating the resulting basket."""
     cart = lock_cart(db, user_id)
+    if data.expected_version is not None and data.expected_version != cart.version:
+        raise RuleError("CART_CHANGED", "Review the changed cart.")
+    change_line(db, user_id, cart, data)
+    for extra in data.extras:
+        change_line(
+            db,
+            user_id,
+            cart,
+            Add(**extra.model_dump(), exclude_allergens=data.exclude_allergens),
+        )
+    cart.version += 1
+    db.flush()
+    result = contents(db, user_id, data if data.quantity or data.extras else None)
+    db.commit()
+    return result
+
+
+def change_line(db, user_id, cart, data):
     if data.quantity == 0 and data.mode != "set":
         raise RuleError("INVALID_INPUT", "Use set with quantity zero to remove a dish.")
     item = db.get(CartItem, (user_id, data.dish_id))
@@ -191,11 +217,7 @@ def add(db, user_id, data):
                 raise RuleError("INVALID_INPUT", "Maximum 100 of one dish.")
         else:
             db.add(CartItem(user_id=user_id, dish_id=data.dish_id, quantity=data.quantity))
-    cart.version += 1
     db.flush()
-    result = contents(db, user_id, data if data.quantity else None)
-    db.commit()
-    return result
 
 
 def preview(db, user_id, data):
@@ -223,9 +245,12 @@ def preview(db, user_id, data):
         confirmation_id=token,
         expires_at=expires.isoformat(),
         needs_high_value=high,
-        message="Ask for explicit approval twice."
-        if high
-        else "Ask for explicit approval before ordering.",
+        message=(
+            "Ask for explicit approval twice."
+            if high
+            else "Ask for explicit approval before ordering."
+        )
+        + (" Above your default budget." if result["over_budget"] else ""),
     )
 
 

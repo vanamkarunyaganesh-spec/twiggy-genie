@@ -11,5 +11,9 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
 
+    groq_fallback_models: str = "openai/gpt-oss-20b"
+    user_turns_per_minute: int = 10
+    global_turns_per_minute: int = 45
+
 
 settings = Settings()

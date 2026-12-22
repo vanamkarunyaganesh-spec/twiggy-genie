@@ -68,3 +68,87 @@ def test_replace_price_only():
     changed = constraints("budget is 500 without dairy", rules)
     assert changed["max_total"] == 500 and changed["exclude_allergens"] == ["dairy", "egg"]
     assert not constraints("i am not vegetarian", {}).get("veg_only")
+
+
+def test_related_only(url):
+    with client(url) as c:
+        a = say(c, "chicken biryani under 450")
+        assert a["kind"] == "unavailable" and not a.get("alternative")
+        assert "budget" in say(c, "masala dosa under 50")["message"].lower()
+        say(c, "reset")
+        assert say(c, "masala dosa")["kind"] == "preview"
+
+
+def test_spicy_answer(url):
+    with client(url, city="Hyderabad", budget=900) as c:
+        assert say(c, "something spicy")["kind"] == "clarify"
+        a = say(c, "biryani")
+        assert a["preview"]["items"][0]["spice_level"] >= 4
+
+
+def test_multi(url):
+    with client(url, budget=1200) as c:
+        assert say(c, "masala dosa and coffee")["kind"] == "unavailable"
+        assert c.get("cart").json()["items"] == []
+        a = say(c, "2 masala dosa and idli")
+        assert len(a["tools"]) <= 12
+        assert sorted(x["quantity"] for x in a["preview"]["items"]) == [1, 2]
+        assert say(c, "make it two")["kind"] == "clarify"
+        assert len(say(c, "swap idli for vada")["preview"]["items"]) == 2
+        assert len(say(c, "remove vada")["preview"]["items"]) == 1
+        assert say(c, "remove dosa")["kind"] == "empty"
+
+
+def test_multi_budget(url):
+    with client(url) as c:
+        assert say(c, "2 masala dosa and idli under 450")["kind"] == "unavailable"
+        assert not c.get("cart").json()["items"]
+
+
+def test_meal(url):
+    with client(url) as c:
+        a = say(c, "dinner")
+        assert a["kind"] == "preview"
+        assert not any(x in a["message"] for x in ("Vada", "Jamun", "Brownie", "Rasmalai"))
+
+
+def test_fallback_and_cap(monkeypatch):
+    import asyncio
+
+    import httpx
+
+    from app.agent import planner
+
+    calls = []
+
+    async def fake(self, url, json, **kw):
+        calls.append(json["model"])
+        if len(calls) == 1:
+            return httpx.Response(429, request=httpx.Request("POST", url))
+        fn = {"name": "plan_meal", "arguments": '{"action":"order","query":"dosa"}'}
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"choices": [{"message": {"tool_calls": [{"function": fn}]}}]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake)
+    monkeypatch.setattr(planner.settings, "groq_api_key", "test")
+    monkeypatch.setattr(planner.settings, "gemini_api_key", "")
+    assert asyncio.run(planner.plan_meal("dosa", {"items": []}, {})).query == "dosa"
+    assert len(set(calls)) == 2
+    assert all(planner.allow_turn("abc", now=0) for _ in range(10))
+    assert not planner.allow_turn("abc", now=0)
+    assert planner.allow_turn("abc", now=61)
+
+
+def test_batch_rollback_and_default_warning(url):
+    with client(url, budget=120) as c:
+        line = {"dish_id": "D0001", "quantity": 1}
+        for wrong in ("D0002", "D0026", "D9999"):
+            assert not c.post(
+                "cart", json=line | {"extras": [line | {"dish_id": wrong}]}
+            ).is_success
+            assert c.get("cart").json()["items"] == []
+        assert c.post("cart", json=line).is_success
+        assert "default budget" in c.post("orders/preview", json={}).json()["message"]
