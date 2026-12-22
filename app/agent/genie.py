@@ -9,6 +9,7 @@ from app.agent.intent import constraints, quantity
 from app.agent.matching import bundle, family, target_line
 from app.agent.matching import options as matching
 from app.agent.planner import allow_turn, plan_meal
+from app.agent.simple import direct_edit, simple_order
 from app.db import engine
 from app.domain.safety import normalize_allergens
 from app.models import ChatSession, Order, Profile
@@ -49,7 +50,7 @@ def read_state(uid):
             chat.high_value_ack if chat else False,
             profile.city,
             profile.default_budget,
-            (last.id, last.items) if last else None,
+            (last.id, last.items, last.restaurant_id) if last else None,
         )
 
 
@@ -95,12 +96,37 @@ async def respond(uid, message, emit):
         if kind == "clarify" and state.get("asked"):
             kind = "guide"
             message = "Try a dish name and a budget, like “masala dosa under ₹400”, or browse the menu."
+        if usage["model"] == "menu":
+            message = "Menu mode · " + message
         state["asked"] = kind in ("clarify", "guide")
         await asyncio.to_thread(save, uid, state, confirmation, second)
         return dict(kind=kind, message=message, tools=trace, usage=usage, **extra)
 
+    async def eligible(restaurant_id, lines):
+        menu = await call(
+            "get_menu",
+            restaurant_id=restaurant_id,
+            exclude_allergens=state.get("exclude_allergens", []),
+        )
+        allowed = {
+            d["id"]
+            for d in menu["dishes"]
+            if d["allowed"]
+            and (not state.get("veg_only") or d["veg_type"] == "veg")
+            and (not state.get("jain") or d["jain_friendly"])
+            and d["eta_minutes"] <= state.get("max_eta_minutes", 1000000)
+        }
+        return menu["is_open"] and all(i["dish_id"] in allowed for i in lines)
+
     async def show():
         data = await call("preview_order", **limits)
+        if (
+            state.get("veg_only") or state.get("jain") or "max_eta_minutes" in state
+        ) and not await eligible(data["restaurant_id"], data["items"]):
+            return await reply(
+                "blocked",
+                "This cart conflicts with your current preferences. Please edit it before checkout.",
+            )
         state["high"] = data["needs_high_value"]
         state["version"] = data["version"]
         items = ", ".join(f"{i['quantity']} × {i['name']}" for i in data["items"])
@@ -210,19 +236,22 @@ async def respond(uid, message, emit):
         if text in {"something spicy", "something very spicy", "kuch teekha"}:
             state["pending_request"] = {"min_spice": 4}
             return await reply("clarify", "Which spicy dish or cuisine would you like?")
-        if not allow_turn(uid):
-            return await reply(
-                "rate_limited",
-                "AI request limit reached. Try again in a minute or use the menu.",
-                pending,
-                ack,
-            )
-        plan = await plan_meal(message, dict(cart, pending_request=context), usage)
+        plan = direct_edit(text)
+        if not plan:
+            if not allow_turn(uid):
+                return await reply(
+                    "rate_limited",
+                    "AI request limit reached. Try again in a minute or use the menu.",
+                )
+            plan = await plan_meal(message, dict(cart, pending_request=context), usage)
         if plan is None:
-            return await reply(
-                "provider_error",
-                "Genie’s AI is unavailable. You can still browse, edit your cart and review it manually.",
-            )
+            plan = simple_order(text)
+            if plan is None:
+                return await reply(
+                    "provider_error",
+                    "AI is temporarily unavailable. Try a dish name and quantity or use the menu. Your cart is unchanged.",
+                )
+            usage.update(model="menu")
         try:
             state["exclude_allergens"] = sorted(
                 set(state["exclude_allergens"]) | normalize_allergens(plan.exclude_allergens)
@@ -298,11 +327,27 @@ async def respond(uid, message, emit):
                 return await reply("empty", "Your cart is now empty.")
             return await show()
         if plan.action == "usual":
-            if not last or len(last[1]) != 1 or cart["items"]:
-                return await reply("clarify", "Which dish should I use for your usual?")
-            item = last[1][0]
+            if cart["items"]:
+                return await reply(
+                    "clarify", "Your cart already has items. Would you like to review it first?"
+                )
+            if not last or not 1 <= len(last[1]) <= 5:
+                return await reply(
+                    "clarify",
+                    "I couldn't find a recent order of up to five dishes. What would you like?",
+                )
+            if not await eligible(last[2], last[1]):
+                return await reply(
+                    "blocked",
+                    "Your previous meal is unavailable with these preferences. Your cart is unchanged.",
+                )
+            lines = [dict(dish_id=x["dish_id"], quantity=x["quantity"]) for x in last[1]]
             await call(
-                "add_to_cart", dish_id=item["dish_id"], quantity=item["quantity"], **limits
+                "add_to_cart",
+                **lines[0],
+                extras=lines[1:],
+                expected_version=cart["version"],
+                **limits,
             )
             return await show()
         filters = {

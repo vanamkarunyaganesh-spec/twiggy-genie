@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.config import settings
 
 recent = deque()
+paused_until: dict[str, float] = {}
 
 
 def allow_turn(uid, now=None):
@@ -91,6 +92,9 @@ async def plan_meal(message, cart, usage):
     for model, key, base in providers:
         if not key:
             continue
+        if paused_until.get(model, 0) > time.monotonic():
+            usage["attempts"].append({"model": model, "status": "cooldown"})
+            continue
         schema = Plan.model_json_schema()
         body = {
             "model": model,
@@ -143,6 +147,12 @@ async def plan_meal(message, cart, usage):
                 usage.update(model=model)
                 return plan
         except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 429:
+                wait = exc.response.headers.get("retry-after", "")
+                seconds = (
+                    min(120, max(1, int(wait))) if wait.isdigit() and len(wait) < 8 else 15
+                )
+                paused_until[model] = time.monotonic() + seconds
             usage["attempts"].append({"model": model, "status": exc.response.status_code})
         except (AttributeError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
             usage["attempts"].append({"model": model, "status": "invalid response or timeout"})

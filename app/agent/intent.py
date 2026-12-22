@@ -4,7 +4,19 @@ import re
 
 from app.domain.safety import ALLERGENS, normalize_allergens
 
-WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10, "do": 2, "ek": 1}
+WORDS = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "ten": 10,
+    "do": 2,
+    "ek": 1,
+    "teen": 3,
+    "chaar": 4,
+    "paanch": 5,
+}
 UNITS = r"(\d+|" + "|".join(WORDS) + r")\b(?!\s*(?:min|rupees|rs\b|people|persons|ke\b))"
 ALIASES = {a for k, v in ALLERGENS.items() for a in (k, *v)} | {"nut", "nuts"}
 LABEL = r"\b(?:" + "|".join(map(re.escape, sorted(ALIASES, key=len, reverse=True))) + r")\b"
