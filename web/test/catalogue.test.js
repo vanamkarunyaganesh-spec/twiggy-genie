@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  api,
   defaults,
   browseFilters,
   picks,
@@ -8,6 +9,73 @@ import {
   total,
 } from "../src/catalogue.js";
 import { cartRows, readEvents, trackEvents } from "../src/client.js";
+
+test("A gateway error retries the same catalogue search with all exclusions", async (t) => {
+  const filters = browseFilters("dosa", {
+    ...defaults,
+    allergens: ["peanut", "soy"],
+  });
+  const result = { restaurants: [{ id: "R001" }] };
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(result),
+  );
+  fetch.mock.mockImplementationOnce(
+    async () => new Response(null, { status: 502 }),
+  );
+  const signal = new AbortController().signal;
+  assert.deepEqual(await api("", filters, signal), result);
+  const calls = fetch.mock.calls;
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].arguments, calls[0].arguments);
+  const url = new URL(calls[1].arguments[0], "https://example.com");
+  assert.deepEqual(url.searchParams.getAll("allergens"), filters.allergens);
+});
+
+test("A menu read stops after one retry if the server is still unavailable", async (t) => {
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 504 }),
+  );
+  await assert.rejects(
+    api("/R001/menu", {}, new AbortController().signal),
+    /catalogue/,
+  );
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("A cancelled search never retries after the user changes filters", async (t) => {
+  const controller = new AbortController();
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 503 }),
+  );
+  const search = api("", defaults, controller.signal);
+  controller.abort();
+  await assert.rejects(search, { name: "AbortError" });
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("Invalid filters and explicit server backoff do not trigger a retry", async (t) => {
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 422 }),
+  );
+  fetch.mock.mockImplementationOnce(
+    async () =>
+      new Response(null, { status: 503, headers: { "Retry-After": "60" } }),
+  );
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(
+      api("", {}, new AbortController().signal),
+      /catalogue/,
+    );
+  }
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
 test("Shortcut filters preserve diet and exclude address from the URL", () => {
   const f = browseFilters("Veg under ₹300", {
     ...defaults,

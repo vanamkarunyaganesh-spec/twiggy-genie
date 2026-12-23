@@ -91,9 +91,17 @@ export async function api(path, params, signal) {
   for (const [key, v] of Object.entries(params)) {
     for (const value of [v].flat()) query.append(key, value);
   }
-  const response = await fetch("/api/restaurants" + path + "?" + query, {
-    signal,
-  });
+  const url = "/api/restaurants" + path + "?" + query;
+  let response = await fetch(url, { signal });
+  // A cold API can briefly return a gateway error. Only retry catalogue GETs.
+  if (
+    [502, 503, 504].includes(response.status) &&
+    !response.headers.has("Retry-After")
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    signal?.throwIfAborted();
+    response = await fetch(url, { signal });
+  }
   if (!response.ok) throw Error("The catalogue could not be reached.");
   return response.json();
 }
