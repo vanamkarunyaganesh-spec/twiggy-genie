@@ -11,6 +11,12 @@ A simulated food-ordering service for 120 restaurants and 3,000 dishes in six In
 3. Try “track order” or “cancel my order” while the order is still PLACED or ACCEPTED. Open Ask Genie to see the tool trace, cart and status updates.
 4. Try “something nice”. Genie should ask a question. Use “reset” to clear chat filters between independent requests. The saved profile and cart stay intact.
 
+### Test logins
+
+- **Guest demo.** Open [Genie](https://twiggy-genie-pi-ochre.vercel.app) in a private window and follow the steps above. No credentials are required. When a guest needs a cart or chat session, the web app creates a fresh evaluation user.
+- **Returning user.** Pick a city in the header. Set a diet under **Preferences** and choose **Apply preferences**. Select **Sign in → Create an account**. Use a unique address such as `reviewer-<random-digits>@example.com` (replace the placeholder with digits) and a fresh password of 8 to 128 characters. Select **Create account**, then **Account → Log out**. Sign in again with the same details and check the saved preferences. Guest cart items stay separate.
+- **MCP client.** [Request a test token](#connect-over-mcp) for each independent test. Reuse it for all turns of that test. A shared login would mix reviewers’ carts and orders.
+
 ### Voice, Hinglish and repeat orders
 
 - Tap the microphone in an empty search or chat box, then check or edit the draft. Sending always requires a separate action. Read aloud plays the latest completed reply. Unsupported controls stay hidden. Browser recognition depends on permissions and may use a browser vendor’s remote speech service. Twiggy receives the submitted text. Avoid real personal information.
@@ -18,6 +24,19 @@ A simulated food-ordering service for 120 restaurants and 3,000 dishes in six In
 - The meal chip in a new chat uses Indian time to suggest a draft. It has no effect on availability. Only the dataset is_open flag decides whether a restaurant can take orders.
 - With an empty cart, “my usual” previews up to five lines from your last non-cancelled order. For a demo, set the budget to ₹1,200 and try “masala dosa and idli”, approve the preview, then ask for your usual. A new checkout needs fresh approval.
 - When the model is unavailable, supported requests show **Menu mode**. An unfamiliar phrase may still require manual ordering. “Reset” clears conversational filters, leaving profile restrictions in force.
+
+## Feature status
+
+| Area | What works | Limits |
+|---|---|---|
+| M1 · Accounts | Sign up, sign in, save preferences and keep carts and orders separate by user | Guest carts do not transfer to new accounts |
+| M2 · Commerce | Search, menus, cart edits, order simulation and early cancellation | One restaurant per cart. ETA uses a city centre estimate |
+| M3 · MCP | Eight typed tools over authenticated Streamable HTTP, checked with the Python SDK | Clients need a bearer token and must collect the user's approval |
+| M4 · Genie | Clarification, multi-item previews, edits and explicit checkout approval | Complex edits and some restaurant requests can fail |
+| M5 · Guardrails | Diet and allergen checks, explicit spending caps, second approval above ₹2,000 and exclusion of raw descriptions from model input | Checks rely on catalogue labels. The profile budget is a search default |
+| M6 · Evaluations | [Live results](#live-evaluation-on-22-december-2026) cover 40 official tasks and 22 additional cases | The benchmark predates the latest fixes. Provider errors count as failures |
+| G1 to G3 | Streamed replies, tool trace, repeat orders and live order tracking | “My usual” uses the last non-cancelled order and requires a fresh preview |
+| Optional features | Voice drafts, read-aloud replies, selected Hinglish phrases and time-based suggestions | Speech support varies by browser. Group ordering and weather suggestions are absent |
 
 ## Connect over MCP
 
@@ -53,7 +72,7 @@ The profile budget is a search default. An explicit total cap is binding. Extern
 
 ## Run locally
 
-Use Python 3.12 and Node 24. Copy `.env.example` to `.env` and set a Gemini or Groq key for AI requests. Manual ordering works without keys. Keep the default SQLite database for a local demo.
+Use Python 3.12 and Node 24. Copy [`.env.example`](.env.example) to `.env` and set a Gemini or Groq key for AI requests. Manual ordering works without keys. Keep the default SQLite database for a local demo.
 
 ```sh
 python -m venv .venv
@@ -73,6 +92,16 @@ For Render choose the Docker runtime, set DATABASE_URL to a seeded Postgres data
 The public site uses Vercel Hobby, the GitHub main branch, root web, Vite, npm run build and dist. Keep web/vercel.json pointed at the Render API. Keep database credentials and model keys on Render only. The static frontend loads independently, while the first API request can wait for the server. Third-party MCP clients should use the direct Render endpoint above.
 
 Keep the demo available through **31 January 2027**. Weekly, check the public site in a fresh session, /health, a new test token, tools/list, a chat preview and live tracking. Check Groq model availability, key validity and remaining quotas, Render deployment logs and free hours, Neon storage and compute, and Vercel bandwidth. The free tiers have no uptime guarantee.
+
+## AI usage log
+
+| Stage | Assistance | How the result was checked |
+|---|---|---|
+| Implementation | OpenAI Codex wrote substantial parts of the React app, FastAPI service, MCP tools, tests and deployment configuration. It also helped deploy the app and write the documentation. | Automated checks build the frontend, exercise the API and run MCP sessions. [Live checks](#live-checks) cover the deployed paths. |
+| Review | Claude reviewed the code and identified issues with short replies, cancellation and quantity parsing. For instance, “do you have masala dosa” was interpreted as a request for two. | Codex implemented fixes and [dialogue tests](tests/test_dialogue.py) that distinguish that question from “do masala dosa” and verify that “ok” cannot place an order. |
+| Evaluation | Codex helped write and run the evaluation scripts and investigate failures. | The [scorer](evals/run.py) checks recorded outcomes against expected constraints. The report keeps failed attempts and distinguishes local regression tests from live results. |
+
+At runtime Gemini or Groq proposes a meal plan. The server checks restrictions, issues the preview and validates approval. The model never receives the checkout tool. See [the order flow](ARCHITECTURE.md#one-order).
 
 ## Verification
 

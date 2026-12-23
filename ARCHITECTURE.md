@@ -18,6 +18,35 @@ flowchart TD
   H --> I["PostgreSQL"]
 ```
 
+## Data model
+
+The ten tables in [app/models.py](app/models.py) use the same relationships on PostgreSQL and local SQLite. Account creation adds one profile and an empty cart. A guest gets a separate user ID and follows the same ownership rules.
+
+```mermaid
+erDiagram
+    users ||--|| profiles : has
+    users ||--o{ tokens : holds
+    users ||--|| carts : owns
+    restaurants |o--o{ carts : supplies
+    restaurants ||--o{ dishes : offers
+    carts ||--o{ cart_items : contains
+    dishes ||--o{ cart_items : identifies
+    users ||--o{ confirmations : requests
+    users ||--o{ chat_sessions : starts
+    chat_sessions }o--o| confirmations : references
+    users ||--o{ orders : places
+    restaurants ||--o{ orders : receives
+    confirmations ||--o| orders : authorizes
+```
+
+| Decision | Reason and trade-off |
+|---|---|
+| Key each cart by `user_id` and each line by `(user_id, dish_id)` | Each dish has one quantity per cart. An empty cart can have no restaurant. This design supports one active basket per user. |
+| Store an item snapshot and total on both the confirmation and the order | Editing a cart cannot rewrite a preview or a past order. The snapshots duplicate data, so checkout rechecks the live menu and cart version before accepting one. |
+| Include `user_id` in the chat and order foreign keys to confirmations | A pending preview and a placed order can only reference a confirmation belonging to the same user. A unique `orders.confirmation_id` also prevents two orders from sharing a preview. |
+
+For example, changing one dosa to two increments `carts.version`. The old preview still describes one dosa. Its `confirmations.cart_version` no longer matches, so the user must approve a new preview.
+
 ## One order
 
 1. Signup hashes the password with Argon2. Login or the test-token endpoint returns an opaque token. The database stores a SHA-256 digest with a seven-day expiry. The UI stores its bearer token in sessionStorage. Log out to revoke that token. Avoid real personal data on this demo.
