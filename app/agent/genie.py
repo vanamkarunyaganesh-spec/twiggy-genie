@@ -9,7 +9,7 @@ from app.agent.intent import constraints, quantity
 from app.agent.matching import bundle, family, target_line
 from app.agent.matching import options as matching
 from app.agent.planner import allow_turn, plan_meal
-from app.agent.simple import direct_edit, simple_order
+from app.agent.simple import direct_edit, restaurant_request, simple_order
 from app.db import engine
 from app.domain.safety import normalize_allergens
 from app.models import ChatSession, Order, Profile
@@ -236,7 +236,8 @@ async def respond(uid, message, emit):
         if text in {"something spicy", "something very spicy", "kuch teekha"}:
             state["pending_request"] = {"min_spice": 4}
             return await reply("clarify", "Which spicy dish or cuisine would you like?")
-        plan = direct_edit(text)
+        named = re.search(r"\b(?:from|at) ([a-z]+(?: [a-z]+){1,4} \d+)\b", text)
+        plan = restaurant_request(text, named) if named else direct_edit(text)
         if not plan:
             if not allow_turn(uid):
                 return await reply(
@@ -268,14 +269,13 @@ async def respond(uid, message, emit):
             if getattr(plan, field):
                 state[field] = True
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
-        named = re.search(r"\b(?:from|at) ([a-z]+(?: [a-z]+){1,4} \d+)\b", text)
-        # An explicit restaurant or a constrained meal is enough to search.
+        # A constrained meal is enough to search.
         # Keep uncertain free-form requests on the clarification path.
         meal = re.fullmatch(
             r"(?:a )?(?:jain|vegetarian|veg) (?:meal|food|lunch|dinner)(?:,? (?:gluten|dairy|peanut|egg)[ -]free)?",
             text,
         )
-        if plan.action == "clarify" and not cart["items"] and (meal or named):
+        if plan.action == "clarify" and not cart["items"] and meal:
             plan = plan.model_copy(
                 update={"action": "order", "query": "", "cuisine": "", "items": []}
             )
@@ -384,9 +384,10 @@ async def respond(uid, message, emit):
             filters["cuisine"] = cuisine
         elif re.search(r"\b(lunch|dinner|meal)\b", text):
             filters["meal_only"] = True
-        if named:
-            filters.pop("cuisine", None)
-            filters["query"] = named[1]
+        # Search by dish first so the restaurant's top three cannot hide the requested item.
+        restaurant = named[1] if named else ""
+        if restaurant and plan.query.lower() == restaurant:
+            filters.pop("query", None)
         if swap and "less spicy" in text:
             level = target["spice_level"]
             if level <= 1:
@@ -411,7 +412,7 @@ async def respond(uid, message, emit):
             if "max_total" in limits:
                 filters["max_price"] = limits["max_total"]
             lines, reason = await bundle(
-                call, plan.items, text, cart, filters, limits.get("max_total")
+                call, plan.items, text, cart, filters, limits.get("max_total"), restaurant
             )
             if not lines:
                 return await reply("unavailable", reason + " Your cart is unchanged.")
@@ -425,17 +426,17 @@ async def respond(uid, message, emit):
             return await show()
         if "max_total" in limits:
             filters["max_price"] = limits["max_total"] // n
-        matches = await call("search_restaurants", **filters, limit=20)
-        options = matching(matches, "" if named else filters.get("query", ""))
-        if named:
-            options = [(r, d) for r, d in options if r["name"].lower() == named[1]]
+        query = filters.pop("query", "")
+        matches = await call(
+            "search_restaurants", query=query or restaurant, **filters, limit=20
+        )
+        options = matching(matches, query, restaurant)
         if not options:
             reason = " ".join(matches["notes"]) or f"No matching dish in {city}."
             if any(k in reason for k in ("budget", "ETA", "spice")):
                 reason += " You can change the budget, ETA or spice limit."
-            related = family(filters.get("query", ""))
+            related = family(query)
             if not cart["items"] and not named and (related or cuisine):
-                filters.pop("query", None)
                 if related:
                     filters["query"] = related
                 elif cuisine:

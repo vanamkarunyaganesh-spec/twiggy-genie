@@ -175,3 +175,52 @@ def test_specific_request_despite_planner_uncertainty(url, request_text, city):
             else:
                 assert all("gluten" not in i["allergens"] for i in reply["preview"]["items"])
         assert not c.get("orders").json()
+
+
+def test_browse_named_restaurant_is_read_only(url):
+    with client(url, city="Hyderabad", budget=900) as c:
+        result = say(c, "What would you pick at Dosa Darbar 58?")
+        assert result["kind"] == "options"
+        assert {d["restaurant"] for d in result["choices"]} == {"Dosa Darbar 58"}
+        assert result["tools"] == ["view_cart", "search_restaurants"]
+        assert not c.get("cart").json()["items"]
+        assert not c.get("orders").json()
+
+
+def test_named_restaurant_requires_both_dish_and_location(url):
+    with client(url, city="Hyderabad", budget=1200) as c:
+        missing = say(c, "order paneer tikka from Dosa Darbar 58")
+        assert missing["kind"] == "unavailable"
+        assert not c.get("cart").json()["items"]
+        result = say(c, "order two idlis from Dosa Darbar 58")
+        assert result["preview"]["restaurant_id"] == "R058"
+        (line,) = result["preview"]["items"]
+        assert "idli" in line["name"].lower() and line["quantity"] == 2
+        assert not c.get("orders").json()
+
+
+@pytest.mark.parametrize(
+    "message,city,expected",
+    [
+        ("order from Spice House 7, whatever they recommend", "Bengaluru", "unavailable"),
+        ("order from Dosa Darbar 58", "Hyderabad", "preview"),
+        ("suggest something from Dosa Darbar 58", "Hyderabad", "options"),
+    ],
+)
+def test_named_restaurant_actions(url, message, city, expected):
+    with client(url, city=city, budget=900) as c:
+        result = say(c, message)
+        assert result["kind"] == expected
+        assert "search_restaurants" in result["tools"]
+        assert not c.get("orders").json()
+
+
+def test_multi_item_never_switches_away_from_named_restaurant(url):
+    with client(url, city="Hyderabad", budget=2000) as c:
+        missing = say(c, "order dosa and idli from Dosa Darbar 999")
+        assert missing["kind"] == "unavailable"
+        assert not c.get("cart").json()["items"]
+        reply = say(c, "order dosa and idli from Dosa Darbar 58")
+        assert reply["preview"]["restaurant_id"] == "R058"
+        assert len(reply["preview"]["items"]) == 2
+        assert not c.get("orders").json()

@@ -23,10 +23,11 @@ def family(query):
     return next((key for key in FAMILIES if key in words(query)), None)
 
 
-def options(result, query=""):
+def options(result, query="", restaurant=""):
     return [
         (r, d)
         for r in result["restaurants"]
+        if not restaurant or r["name"].lower() == restaurant
         for d in r["dishes"]
         if words(query) <= words(d["name"])
     ]
@@ -37,7 +38,7 @@ def target_line(cart, target):
     return hits[0] if len(hits) == 1 else None
 
 
-async def bundle(call, items, text, cart, filters, cap):
+async def bundle(call, items, text, cart, filters, cap, restaurant=""):
     """Find the cheapest common restaurant using at most five searches."""
     parts = re.split(r"\s+(?:and|aur|plus)\s+|,\s*", text)
     baskets = {}
@@ -51,7 +52,7 @@ async def bundle(call, items, text, cart, filters, cap):
             return [], "Use 1 to 100 portions per dish."
         result = await call("search_restaurants", query=item.query, limit=20, **filters)
         by_id = {}
-        for r, d in options(result, item.query):
+        for r, d in options(result, item.query, restaurant):
             if cart["items"] and r["id"] != cart["restaurant_id"]:
                 continue
             if index and r["id"] not in baskets:

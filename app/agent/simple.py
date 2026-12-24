@@ -17,6 +17,24 @@ def units(value):
     return int(value) if value.isdigit() else WORDS[value]
 
 
+def restaurant_request(text, match):
+    """Separate explicit orders from read-only restaurant recommendations."""
+    before, after = text[: match.start()].strip(), text[match.end() :].strip(" ,")
+    if after == "please":
+        after = ""
+    if before == "order" and after in {"", "whatever they recommend"}:
+        return Plan(action="order")
+    if after:
+        return None
+    if before in {"what would you pick", "what do you recommend", "suggest something"}:
+        return Plan(action="options")
+    if before.startswith(("order ", "get me ", "show me ", "suggest ", "do you have ")):
+        plan = simple_order(before)
+        if plan and (plan.query or plan.items):
+            return plan
+    return None
+
+
 def direct_edit(text):
     """Route only complete, unambiguous cart commands without spending a model call."""
     if re.fullmatch(
