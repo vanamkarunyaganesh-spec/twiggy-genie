@@ -8,8 +8,14 @@ from sqlalchemy.orm import Session
 from app.agent.intent import constraints, quantity
 from app.agent.matching import bundle, family, target_line
 from app.agent.matching import options as matching
-from app.agent.planner import allow_turn, plan_meal
-from app.agent.simple import direct_edit, restaurant_request, simple_order
+from app.agent.planner import Plan, allow_turn, plan_meal
+from app.agent.simple import (
+    direct_edit,
+    quantity_edit,
+    recognised,
+    restaurant_request,
+    simple_order,
+)
 from app.db import engine
 from app.domain.safety import normalize_allergens
 from app.models import ChatSession, Order, Profile
@@ -142,6 +148,7 @@ async def respond(uid, message, emit):
 
     try:
         offered = state.pop("alternative", None)
+        waiting = state.pop("quantity_question", None)
         limits = {k: state[k] for k in ("exclude_allergens", "max_total") if k in state}
         if text in {"ok", "okay", "sure", "hmm"} and pending:
             return await reply(
@@ -237,7 +244,28 @@ async def respond(uid, message, emit):
             state["pending_request"] = {"min_spice": 4}
             return await reply("clarify", "Which spicy dish or cuisine would you like?")
         named = re.search(r"\b(?:from|at) ([a-z]+(?: [a-z]+){1,4} \d+)\b", text)
-        plan = restaurant_request(text, named) if named else direct_edit(text)
+        change = quantity_edit(text)
+        answer = text.removeprefix("the ").removesuffix(" please")
+        if waiting and re.fullmatch(r"[a-z ]{1,60}", answer) and recognised(answer):
+            if waiting["version"] != cart["version"]:
+                return await reply("blocked", "Your cart changed. Please review it.")
+            change = answer, waiting["count"]
+        if change:
+            name, count = change
+            line = target_line(cart, name)
+            if not line:
+                if not cart["items"]:
+                    return await reply(
+                        "clarify", "Your cart is empty. Which dish would you like?"
+                    )
+                state["quantity_question"] = {"count": count, "version": cart["version"]}
+                return await reply("clarify", "Which dish would you like me to change?")
+            amount = line["quantity"] * 2 if count == "double" else count
+            if not 1 <= amount <= 100:
+                return await reply("clarify", "What quantity from 1 to 100 would you like?")
+            plan = Plan(action="quantity", target=name, quantity=amount)
+        else:
+            plan = restaurant_request(text, named) if named else direct_edit(text)
         if not plan:
             if not allow_turn(uid):
                 return await reply(

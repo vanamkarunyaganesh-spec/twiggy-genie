@@ -224,3 +224,62 @@ def test_multi_item_never_switches_away_from_named_restaurant(url):
         assert reply["preview"]["restaurant_id"] == "R058"
         assert len(reply["preview"]["items"]) == 2
         assert not c.get("orders").json()
+
+
+def test_edit_one_dish_then_double_it(url):
+    with client(url, budget=4000) as c:
+        first = say(c, "masala dosa and idli")["preview"]
+        edited = say(c, "set the idli to two")["preview"]
+        assert first["confirmation_id"] != edited["confirmation_id"]
+        doubled = say(c, "double the idli please")["preview"]
+        assert len(doubled["items"]) == 2
+        for line in doubled["items"]:
+            assert line["quantity"] == (4 if "idli" in line["name"].lower() else 1)
+        assert not c.get("orders").json()
+
+
+def test_quantity_question_remembers_count_for_one_answer(url):
+    with client(url, budget=4000) as c:
+        say(c, "masala dosa and idli")
+        before = c.get("cart").json()
+        assert say(c, "make it three")["kind"] == "clarify"
+        assert c.get("cart").json() == before
+        changed = say(c, "the idli")["preview"]
+        assert sorted(i["quantity"] for i in changed["items"]) == [1, 3]
+        assert any(i["quantity"] == 3 and "idli" in i["name"].lower() for i in changed["items"])
+        assert not c.get("orders").json()
+
+
+def test_quantity_answer_cannot_edit_a_changed_cart(url):
+    with client(url, budget=4000) as c:
+        first = say(c, "masala dosa and idli")["preview"]
+        assert say(c, "double it")["kind"] == "clarify"
+        line = first["items"][0]
+        c.post("cart", json={"dish_id": line["dish_id"], "quantity": 1}).raise_for_status()
+        saved = c.get("cart").json()
+        assert say(c, "idli")["kind"] == "blocked"
+        assert c.get("cart").json() == saved
+
+
+def test_double_needs_an_item_and_respects_budget(url):
+    with client(url, budget=1000) as c:
+        assert say(c, "double the quantity please")["kind"] == "clarify"
+        assert not c.get("cart").json()["items"]
+        first = say(c, "masala dosa")["preview"]
+        price = first["total"]
+        say(c, f"make it one under {price}")
+        before = c.get("cart").json()
+        assert say(c, "double it")["kind"] == "blocked"
+        assert c.get("cart").json() == before
+        assert say(c, "yes")["kind"] != "placed"
+        assert not c.get("orders").json()
+
+
+def test_edit_cannot_double_past_line_limit(url):
+    with client(url, budget=30000) as c:
+        say(c, "order 51 masala dosas")
+        before = c.get("cart").json()
+        assert before["items"][0]["quantity"] == 51
+        assert say(c, "double it")["kind"] == "clarify"
+        assert c.get("cart").json() == before
+        assert not c.get("orders").json()

@@ -10,6 +10,7 @@ A simulated food-ordering service for 120 restaurants and 3,000 dishes in six In
 2. Set Bengaluru and try “Get me a masala dosa”, then “yes but make it two”. Check the new preview. Only a separate “yes” should place it.
 3. Try “track order” or “cancel my order” while the order is still PLACED or ACCEPTED. Open Ask Genie to see the tool trace, cart and status updates.
 4. Try “something nice”. Genie should ask a question. Use “reset” to clear chat filters between independent requests. The saved profile and cart stay intact.
+5. In a fresh Hyderabad session, ask “What would you pick at Dosa Darbar 58?” and check that the cart stays empty. Try “order dosa and idli from Dosa Darbar 58”, then “make it three”. Answer “the idli” and check that only the idli quantity changes. Each edit requires a new preview before approval.
 
 ### Test logins
 
@@ -119,6 +120,10 @@ Build the UI before pytest for asset checks. Tests use temporary databases, a co
 Revision 3196c8a adds a bounded fallback for menu requests, model cooldowns, voice controls and multi-item repeat orders. Local verification passed 175 Python and 11 web tests, lint, formatting and a production build. Browser tests simulated microphone transcripts and speech synthesis at phone and desktop widths. The tests did not measure transcription accuracy.
 
 A separate SQLite outage drill ran the same 62 tasks with both provider keys empty and the global turn limit raised to 200 for the accelerated run. The scorer recorded 37 fulfilled tasks, 16 correct refusals, nine failures and zero measured constraint violations. Failed cases were 5, 6, 42, 45, 48, 49, 58, 59 and 61. Remaining gaps include free-form phrasing, named restaurant requests and complex edits. These figures describe local rule-based behavior. The live model benchmark below still belongs to its original revision.
+
+### Local follow-up on 24 December 2026
+
+After the restaurant and quantity fixes, the same 62-case SQLite drill with both providers disabled recorded **39 fulfilled, 18 correct refusals, 5 failures and 0 measured violations**. Cases 6 and 45 correctly refused the missing restaurant. Case 49 asked for clarification and case 61 matched the requested restaurant. Cases 5, 42, 48, 58 and 59 still failed. The drill averaged 4.34 tool calls and 187.7 ms per case with no model calls. Local verification passed 186 backend and 15 frontend tests. The live results below remain tied to the earlier revision.
 
 ## Live evaluation on 22 December 2026
 

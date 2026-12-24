@@ -35,20 +35,33 @@ def restaurant_request(text, match):
     return None
 
 
+def quantity_edit(text):
+    """Return the requested line and absolute count, or 'double' for a relative edit."""
+    text = re.sub(r"^(?:yes[ ,]+but |please )", "", text).removesuffix(" please")
+    match = re.fullmatch(r"(?:make (?:it|that)|change to) (" + COUNT + r")", text)
+    hindi = re.fullmatch(r"(" + COUNT + r") kar do", text)
+    if match or hindi:
+        return "", units((match or hindi)[1])
+    named = re.fullmatch(
+        r"(?:set|change|make) (?:the )?([a-z ]{1,60}?) (?:to )?(" + COUNT + r")", text
+    )
+    if named and recognised(named[1]):
+        return named[1], units(named[2])
+    if double := re.fullmatch(r"double (?:the )?([a-z ]{1,60})", text):
+        name = double[1]
+        if name in {"it", "that", "quantity"}:
+            return "", "double"
+        if recognised(name):
+            return name, "double"
+    return None
+
+
 def direct_edit(text):
     """Route only complete, unambiguous cart commands without spending a model call."""
     if re.fullmatch(
         r"(?:reorder|(?:order )?my usual|same as last time)(?: " + PRICE + r")?", text
     ):
         return Plan(action="usual")
-    match = re.fullmatch(
-        r"(?:yes[ ,]+but )?(?:make (?:it|that)|change to) (" + COUNT + r")", text
-    )
-    hindi = re.fullmatch(r"(" + COUNT + r") kar do", text)
-    if match or hindi:
-        n = units((match or hindi)[1])
-        if 1 <= n <= 100:
-            return Plan(action="quantity", quantity=n)
     swap = re.fullmatch(
         r"(?:swap|replace) (?:the )?([a-z ]{1,60}) (?:for|with) ([a-z ]{1,60})", text
     )
