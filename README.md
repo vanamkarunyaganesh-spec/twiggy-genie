@@ -115,7 +115,48 @@ ruff format --check .
 
 Build the UI before pytest for asset checks. Tests use temporary databases, a controlled provider fixture for chat and real MCP SDK sessions over HTTP. No model credits are needed for the test suite.
 
+To check the public deployment, open [Live guest check](https://github.com/vanamkarunyaganesh-spec/twiggy-genie/actions/workflows/guest.yml) and choose **Run workflow** on main. It opens an isolated Chrome session, waits for a successful catalogue response for “idli”, checks the dish displayed and opens Genie with an empty cart. It does not place an order.
+
 ## Reliability checks after the evaluation
+
+### Menu mode on 25 December 2026
+
+The [62-case report](evals/menu-mode-2026-12-25.json) uses revision [8b15656](https://github.com/vanamkarunyaganesh-spec/twiggy-genie/commit/8b15656ecd093aa63a7cdd1da63929a4cfff9137) with both AI providers disabled. The same scorer checked the HTTP responses and persisted orders against a fresh local SQLite database. These numbers measure menu mode only. The [live model evaluation](#live-evaluation-on-22-december-2026) remains separate.
+
+| Cases | Fulfilled | Correct refusals | Failed | Measured violations | Mean tool calls | Mean latency |
+|---|---:|---:|---:|---:|---:|---:|
+| Official | 23/40 | 17 | 0 | 0 | 3.83 | 77 ms |
+| All | 43/62 | 19 | 0 | 0 | 4.66 | 112.7 ms |
+
+Fulfilled includes required clarifying questions. The fulfillment rate was 69.35% overall. The run made zero model calls and incurred $0 in model costs. The five earlier failures are covered by regression tests. Pune had no paneer biryani for the office order, so Genie correctly refused case 5. Cases 42 and 48 found Jain meals, case 58 used the revised ₹500 limit, and case 59 replaced dosa with idli while excluding dairy. Unseen wording can still fail.
+
+To reproduce locally, activate the virtual environment from **Run locally** in two terminals at the repository root. In the first, start a disposable server with an increased request limit for this run only.
+
+```sh
+RUN=$(mktemp -d .eval-private.XXXXXX)
+echo "$RUN"
+export DATABASE_URL="sqlite:///$RUN/local.db"
+export GEMINI_API_KEY=''
+export GROQ_API_KEY=''
+export GLOBAL_TURNS_PER_MINUTE=200
+python -m app.seed
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8451
+```
+
+In the second terminal, replace `.eval-private.XXXXXX` with the directory printed by the first. Stop the server with Ctrl+C after scoring. Keep the database and raw traces private.
+
+```sh
+RUN=.eval-private.XXXXXX
+export DATABASE_URL="sqlite:///$RUN/local.db"
+if test -f "$RUN/local.db"; then
+  python -m evals.live http://127.0.0.1:8451 "$RUN/traces" --spacing 0.07
+  python -m evals.run "$RUN/traces" --revision "$(git rev-parse --short HEAD)" --output "$RUN/report.json"
+else
+  echo "Check the directory printed by the first terminal."
+fi
+```
+
+### Earlier outage drill
 
 Revision 3196c8a adds a bounded fallback for menu requests, model cooldowns, voice controls and multi-item repeat orders. Local verification passed 175 Python and 11 web tests, lint, formatting and a production build. Browser tests simulated microphone transcripts and speech synthesis at phone and desktop widths. The tests did not measure transcription accuracy.
 
@@ -147,6 +188,12 @@ Reference cost applies the original baseline rates of USD 0.33 per million input
 - After the run, Genie learned to check named restaurants and clearly constrained meals when the planner asks an unnecessary question. For example, “Jain food, gluten free” now searches eligible dishes instead of stopping at clarification in the local regression test. This change was tested with a stand-in planner. The live scores above have not been changed.
 
 ### Live checks
+
+On 25 December the [clean Chrome session](https://github.com/vanamkarunyaganesh-spec/twiggy-genie/actions/runs/51737128291) passed. A separate API comparison found all 3,000 dishes across 120 menus, with 2,775 at open restaurants. A streamed chat swapped two masala dosas for two idlis after a dairy exclusion. “ok” left the order pending and “yes, place it” placed it. Tracking and cancellation followed. On a separate ₹2,401 cart, sending the second approval flag on the first attempt returned `HIGH_VALUE_CONFIRMATION_REQUIRED` and left the order list empty.
+
+The [automated checks](https://github.com/vanamkarunyaganesh-spec/twiggy-genie/actions/runs/51737128263) cover the same code used in the local run of 212 backend and 15 frontend tests. The live Python MCP client exercised all eight tools on Render and confirmed that a used approval could not be replayed.
+
+#### Earlier deployment checks
 
 The Vercel site served all 120 menus including 3,000 dish IDs with matching fields. Nine restaurants were closed. Signup, login, fresh evaluation profiles, streamed chat, a quantity change, weak approval, explicit approval, tracking and cancellation were exercised. A separate event stream delivered PLACED, ACCEPTED and PREPARING over 90 seconds. A fresh read returned PREPARING. Both deployment URLs supported authenticated MCP initialization and tool listing. The Python SDK exercised all eight tools on Render and rejected a repeated confirmation. MCP Inspector listed tools and called view_cart there. Neither manual provider failover nor a forced database disconnect was needed during this run. No uptime guarantee is implied.
 

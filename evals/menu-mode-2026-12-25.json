@@ -1,0 +1,1485 @@
+{
+  "date": "2026-12-25",
+  "revision": "8b15656",
+  "actual_usd": null,
+  "official": {
+    "n": 40,
+    "fulfilled": 23,
+    "correct_refusals": 17,
+    "failed": 0,
+    "models": [
+      "menu",
+      "server"
+    ],
+    "passed": 23,
+    "success_pct": 57.5,
+    "failed_ids": [],
+    "violations": 0,
+    "mean_tool_calls": 3.83,
+    "mean_latency_ms": 77.0,
+    "p50_ms": 57.5,
+    "p95_ms": 198,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.0
+  },
+  "extra": {
+    "n": 10,
+    "fulfilled": 8,
+    "correct_refusals": 2,
+    "failed": 0,
+    "models": [
+      "menu",
+      "server"
+    ],
+    "passed": 8,
+    "success_pct": 80.0,
+    "failed_ids": [],
+    "violations": 0,
+    "mean_tool_calls": 4.1,
+    "mean_latency_ms": 64.4,
+    "p50_ms": 66.0,
+    "p95_ms": 140,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.0
+  },
+  "dialogues": {
+    "n": 12,
+    "fulfilled": 12,
+    "correct_refusals": 0,
+    "failed": 0,
+    "models": [
+      "menu",
+      "server"
+    ],
+    "passed": 12,
+    "success_pct": 100,
+    "failed_ids": [],
+    "violations": 0,
+    "mean_tool_calls": 7.92,
+    "mean_latency_ms": 272.1,
+    "p50_ms": 301.5,
+    "p95_ms": 530,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.0
+  },
+  "missing_dishes": {
+    "n": 5,
+    "fulfilled": 0,
+    "correct_refusals": 5,
+    "failed": 0,
+    "models": [
+      "menu"
+    ],
+    "passed": 0,
+    "success_pct": 0,
+    "failed_ids": [],
+    "violations": 0,
+    "mean_tool_calls": 3,
+    "mean_latency_ms": 50.8,
+    "p50_ms": 50,
+    "p95_ms": 117,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.0
+  },
+  "all_cases": {
+    "n": 62,
+    "fulfilled": 43,
+    "correct_refusals": 19,
+    "failed": 0,
+    "models": [
+      "menu",
+      "server"
+    ],
+    "passed": 43,
+    "success_pct": 69.35,
+    "failed_ids": [],
+    "violations": 0,
+    "mean_tool_calls": 4.66,
+    "mean_latency_ms": 112.7,
+    "p50_ms": 71.5,
+    "p95_ms": 387,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "uncached_list_price_usd": null,
+    "baseline_rate_estimate_usd": 0.0
+  },
+  "cases": [
+    {
+      "id": 1,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Mysore Masala Dosa (Regular)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 341,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 2,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Millet Khichdi (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Millet Khichdi (Combo) from Dragon Point 62 · ₹270 · 36 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 387,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 3,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen. What else would you like?",
+      "tools": 3,
+      "latency_ms": 198,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 4,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 74,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 5,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No matching dish at an open restaurant. What else would you like?",
+      "tools": 3,
+      "latency_ms": 117,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 6,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "No matching dish at an open restaurant. What else would you like?",
+      "tools": 2,
+      "latency_ms": 153,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 7,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Chole Bhature (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Chole Bhature (Combo) from Grill Co 43 · ₹286 · 34 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 135,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 8,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Regular)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        2
+      ],
+      "detail": "Menu mode · 2 × Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116 · ₹572 · 47 min. Above your default budget. Place this order?",
+      "tools": 5,
+      "latency_ms": 162,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 9,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Rasmalai (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Rasmalai (Large) from Tiffin Darbar 63 · ₹187 · 34 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 82,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 10,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No open restaurant matches the cuisine and rating. What else would you like?",
+      "tools": 3,
+      "latency_ms": 49,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 11,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 1,
+      "latency_ms": 12,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 12,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen. Preview 1 × Lemon Rice from Masala Junction 18 for ₹341 instead?",
+      "tools": 3,
+      "latency_ms": 78,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 13,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Fruit Custard"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Fruit Custard from Desi Cafe 55 · ₹100 · 43 min. Place this order?",
+      "tools": 5,
+      "latency_ms": 58,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 14,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Dum Biryani (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Veg Dum Biryani (Combo) from Tiffin Co 116 · ₹228 · 35 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 80,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 15,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No matching dish at an open restaurant. What else would you like?",
+      "tools": 3,
+      "latency_ms": 60,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 16,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Millet Khichdi"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Millet Khichdi from Spice House 94 · ₹322 · 42 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 59,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 17,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen, diet. What else would you like?",
+      "tools": 3,
+      "latency_ms": 25,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 18,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 1,
+      "latency_ms": 10,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 19,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen. Preview 1 × Lemon Rice (Special) from Chaat Hub 1 for ₹286 instead?",
+      "tools": 3,
+      "latency_ms": 35,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 20,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No open restaurant matches the cuisine and rating. What else would you like?",
+      "tools": 3,
+      "latency_ms": 14,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 21,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Manchurian (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Veg Manchurian (Combo) from Dosa Junction 51 · ₹228 · 24 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 50,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 22,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        2
+      ],
+      "detail": "Menu mode · 2 × Hyderabadi Chicken Biryani (Combo) from Urban Express 28 · ₹818 · 60 min. Above your default budget. Place this order?",
+      "tools": 5,
+      "latency_ms": 49,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 23,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Idli Sambar (Regular)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Idli Sambar (Regular) from Tadka Junction 29 · ₹286 · 18 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 57,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 24,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen, diet. What else would you like?",
+      "tools": 3,
+      "latency_ms": 18,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 25,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 1,
+      "latency_ms": 13,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 26,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen. Preview 1 × Lemon Rice (Regular) from Desi Kitchen 74 for ₹272 instead?",
+      "tools": 3,
+      "latency_ms": 40,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 27,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Gulab Jamun (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Gulab Jamun (Combo) from Sweet Co 111 · ₹100 · 50 min. Place this order?",
+      "tools": 5,
+      "latency_ms": 71,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 28,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Dum Biryani (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 24 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 72,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 29,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No matching dish at an open restaurant. What else would you like?",
+      "tools": 3,
+      "latency_ms": 50,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 30,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Medu Vada (Special)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Medu Vada (Special) from Tiffin Junction 90 · ₹341 · 18 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 97,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 31,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen, diet. What else would you like?",
+      "tools": 3,
+      "latency_ms": 50,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 32,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 1,
+      "latency_ms": 9,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 33,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen. Preview 1 × Jeera Rice from Dragon Express 9 for ₹409 instead?",
+      "tools": 3,
+      "latency_ms": 42,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 34,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No open restaurant matches the cuisine and rating. What else would you like?",
+      "tools": 3,
+      "latency_ms": 13,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 35,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Manchurian (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Veg Manchurian (Combo) from Dragon Point 83 · ₹343 · 41 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 58,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 36,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        2
+      ],
+      "detail": "Menu mode · 2 × Hyderabadi Chicken Biryani (Combo) from Sweet Kitchen 36 · ₹456 · 57 min. Place this order?",
+      "tools": 5,
+      "latency_ms": 106,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 37,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Medu Vada"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Medu Vada from Sweet Corner 85 · ₹341 · 22 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 73,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 38,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen, diet. What else would you like?",
+      "tools": 3,
+      "latency_ms": 18,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 39,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 1,
+      "latency_ms": 12,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 40,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · No matching dish at an open restaurant. Preview 1 × Lemon Rice (Special) from Dosa Darbar 58 for ₹409 instead?",
+      "tools": 3,
+      "latency_ms": 52,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 41,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Mysore Masala Dosa (Regular)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 85,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 42,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Millet Khichdi (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Millet Khichdi (Combo) from Dragon Point 62 · ₹270 · 36 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 140,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 43,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "Menu mode · Filtered by allergen. What else would you like?",
+      "tools": 3,
+      "latency_ms": 101,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 44,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Which dish or cuisine would you like?",
+      "tools": 1,
+      "latency_ms": 26,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 45,
+      "outcome": "correct refusal",
+      "dishes": [],
+      "success": false,
+      "violations": [],
+      "outcomes": [
+        "unavailable"
+      ],
+      "quantities": [],
+      "detail": "No matching dish at an open restaurant. What else would you like?",
+      "tools": 2,
+      "latency_ms": 25,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 46,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Chole Bhature (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Chole Bhature (Combo) from Grill Co 43 · ₹286 · 34 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 51,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 47,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Hyderabadi Chicken Biryani (Regular)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        2
+      ],
+      "detail": "Menu mode · 2 × Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116 · ₹572 · 47 min. Above your default budget. Place this order?",
+      "tools": 5,
+      "latency_ms": 72,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 48,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Millet Khichdi (Special)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Millet Khichdi (Special) from Tadka Co 57 · ₹270 · 31 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 66,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 49,
+      "outcome": "fulfilled",
+      "dishes": [],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify"
+      ],
+      "quantities": [],
+      "detail": "Your cart is empty. Which dish would you like?",
+      "tools": 1,
+      "latency_ms": 12,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 50,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Fruit Custard"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Fruit Custard from Desi Cafe 55 · ₹100 · 43 min. Place this order?",
+      "tools": 5,
+      "latency_ms": 66,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 51,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Veg Dum Biryani (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "clarify",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 24 min. Place this order?",
+      "tools": 6,
+      "latency_ms": 82,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 52,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        2
+      ],
+      "detail": "2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 19 min. Place this order?",
+      "tools": 8,
+      "latency_ms": 152,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 53,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Idli Sambar (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Idli Sambar (Combo) from Chaat Hub 1 · ₹343 · 52 min. Place this order?",
+      "tools": 9,
+      "latency_ms": 124,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 54,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 9,
+      "latency_ms": 397,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 55,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)",
+        "Idli Sambar (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1,
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large), 1 × Idli Sambar (Combo) from Sweet Corner 85 · ₹544 · 19 min. Place this order?",
+      "tools": 8,
+      "latency_ms": 386,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 56,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        2
+      ],
+      "detail": "2 × Masala Dosa (Large) from Sweet Corner 85 · ₹544 · 19 min. Place this order?",
+      "tools": 8,
+      "latency_ms": 414,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 57,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "confirm_needed",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 7,
+      "latency_ms": 530,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 58,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "unavailable",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "Menu mode · 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 8,
+      "latency_ms": 316,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 59,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Idli Sambar (Combo)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Idli Sambar (Combo) from Chaat Hub 1 · ₹343 · 52 min. Place this order?",
+      "tools": 9,
+      "latency_ms": 358,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 60,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "second",
+        "placed"
+      ],
+      "quantities": [
+        10
+      ],
+      "detail": "10 × Masala Dosa (Large) from Sweet Corner 85 · ₹2720 · 19 min. Two approvals required. Place this order?",
+      "tools": 9,
+      "latency_ms": 287,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 61,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Idli Sambar (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Idli Sambar (Large) from Dosa Darbar 58 · ₹272 · 50 min. Place this order?",
+      "tools": 7,
+      "latency_ms": 128,
+      "usage": {
+        "model": "server",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    },
+    {
+      "id": 62,
+      "outcome": "fulfilled",
+      "dishes": [
+        "Masala Dosa (Large)"
+      ],
+      "success": true,
+      "violations": [],
+      "outcomes": [
+        "preview",
+        "preview",
+        "placed"
+      ],
+      "quantities": [
+        1
+      ],
+      "detail": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 19 min. Place this order?",
+      "tools": 7,
+      "latency_ms": 91,
+      "usage": {
+        "model": "menu",
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      }
+    }
+  ]
+}
