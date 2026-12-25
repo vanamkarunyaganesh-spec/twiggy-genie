@@ -20,8 +20,23 @@ WORDS = {
 UNITS = r"(\d+|" + "|".join(WORDS) + r")\b(?!\s*(?:min|rupees|rs\b|people|persons|ke\b))"
 ALIASES = {a for k, v in ALLERGENS.items() for a in (k, *v)} | {"nut", "nuts"}
 LABEL = r"\b(?:" + "|".join(map(re.escape, sorted(ALIASES, key=len, reverse=True))) + r")\b"
-GROUP = rf"{LABEL}(?:(?:,\s*(?:and )?|\s+(?:and|or|aur)\s+){LABEL})*"
-EXCLUDE = rf"\b(?:without|no|avoid|allergic to|allergy to|exclude|bina|can't eat|cannot eat|can't have)\s+({GROUP})|({GROUP})[- ](?:free|allergy|allergies|nahi)\b"
+SEPARATOR = r"(?:,\s*(?:(?:and|or|aur)\s+)?|\s+(?:and|or|aur)\s+|\s*[&/]\s*)"
+GROUP = rf"{LABEL}(?:{SEPARATOR}{LABEL})*"
+EXCLUDE = (
+    rf"\b(?:without|no|avoid|allergic to|allergy to|exclude|bina|(?:can't|cannot) (?:eat|have))\s+({GROUP})"
+    rf"|({GROUP})[- ](?:free|allergy|allergies|nahi)\b"
+)
+PRICE = (
+    r"(?:\b(?:under|below|max(?:imum)?|up to|within|no more than|at most|"
+    r"(?:my )?budget(?: of| is|:)?|rs\.?)\s*₹?\s*|₹\s*)(\d+)\b(?!\s*min)"
+    r"|\b(\d+)\s*(?:rupees|rs\b|ke (?:andar|neeche))"
+)
+
+
+def normalise_request(text):
+    """Use the same currency spelling and whitespace for filtering and menu mode."""
+    text = " ".join(text.lower().replace("’", "'").split())
+    return re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
 
 
 def quantity(text):
@@ -38,15 +53,11 @@ def quantity(text):
 
 def constraints(text, previous):
     rules = previous.copy()
-    text = re.sub(r"(?<=\d),(?=\d)", "", text.replace("’", "'"))
-    price = re.search(
-        r"(?:under|below|max(?:imum)?|up to|within|budget(?: of| is)?|₹|rs\.?)\s*₹?\s*(\d+)\b(?!\s*min)",
-        text,
-    )
-    if not price:
-        price = re.search(r"\b(\d+)\s*(?:rupees|rs\b|ke (?:andar|neeche))", text)
-    if price:
-        rules["max_total"] = int(price[1])
+    text = normalise_request(text)
+    prices = [int(prefix or suffix) for prefix, suffix in re.findall(PRICE, text)]
+    if prices:
+        # A new message can revise a previous cap. Never exceed either limit in one turn.
+        rules["max_total"] = min(prices)
     if eta := re.search(r"(\d+)\s*min", text):
         rules["max_eta_minutes"] = int(eta[1])
     found = set(rules.get("exclude_allergens", []))

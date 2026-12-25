@@ -4,13 +4,12 @@ import json
 import re
 from functools import cache
 
-from app.agent.intent import EXCLUDE, WORDS, constraints
+from app.agent.intent import EXCLUDE, PRICE, WORDS, constraints, normalise_request
 from app.agent.planner import Item, Plan
 from app.domain.search import words
 from app.seed import DATA
 
 COUNT = r"(?:\d+|" + "|".join(WORDS) + ")"
-PRICE = r"(?:(?:under|below|max|within|budget(?: is| of)?)\s*₹?\d+|\d+ ke (?:andar|neeche))\b(?!\s*min)"
 
 
 def units(value):
@@ -59,14 +58,21 @@ def quantity_edit(text):
 def direct_edit(text):
     """Route only complete, unambiguous cart commands without spending a model call."""
     if re.fullmatch(
-        r"(?:reorder|(?:order )?my usual|same as last time)(?: " + PRICE + r")?", text
+        rf"(?:reorder|(?:order )?my usual|same as last time)(?: (?:{PRICE}))?", text
     ):
         return Plan(action="usual")
+    cleaned = without_filters(text)
     swap = re.fullmatch(
-        r"(?:swap|replace) (?:the )?([a-z ]{1,60}) (?:for|with) ([a-z ]{1,60})", text
+        r"(?:swap|replace) (?:the )?([a-z ]{1,60}) (?:for|with) ([a-z ]{1,60})", cleaned
     )
     if swap and recognised(swap[1]) and recognised(swap[2]):
         return Plan(action="swap", target=swap[1], query=swap[2])
+    instead = re.fullmatch(
+        r"(?:(?:get|give|order)(?: me)? )?([a-z ]{1,60}) instead of (?:the )?([a-z ]{1,60})",
+        cleaned,
+    )
+    if instead and recognised(instead[1]) and recognised(instead[2]):
+        return Plan(action="swap", target=instead[2], query=instead[1])
     if remove := re.fullmatch(r"remove (?:the )?([a-z ]{1,60})", text):
         return Plan(action="remove", target=remove[1])
     return None
@@ -87,6 +93,7 @@ def recognised(query):
 
 def without_filters(text):
     """Remove only restrictions the independent parser has already captured."""
+    text = normalise_request(text)
     rules = constraints(text, {})
     prices = re.findall(PRICE, text)
     if len(prices) > 1 or (prices and "max_total" not in rules):
@@ -108,17 +115,21 @@ def without_filters(text):
 
 def simple_order(text):
     """Every word must belong to a recognized item, quantity, filter or polite phrase."""
-    text = " ".join(text.replace("’", "'").split())
     text = without_filters(text)
     browse = bool(re.match(r"^(suggest|show me|do you have) ", text))
     action = "options" if browse else "order"
-    text = re.sub(r"^(?:order|get me|i want|mujhe|add|suggest|show me|do you have) ", "", text)
+    text = re.sub(
+        r"^(?:order|get me|get|find me|can you pick|i want|mujhe|add|suggest|show me|do you have) ",
+        "",
+        text,
+    )
     if not text:
         return None
     if text in {"dessert", "meetha", "something sweet", "a dessert"}:
         return Plan(action=action, cuisine="Desserts")
     if re.fullmatch(
-        r"(?:a )?(?:light |filling )?(?:(?:jain|vegetarian|veg) )?(?:lunch|dinner|meal|breakfast|snack|food)",
+        r"(?:a )?(?:(?:light|filling|simple) )?(?:(?:jain|vegetarian|veg) )?"
+        r"(?:lunch|dinner|breakfast|snack|(?:meal|food)(?: for (?:lunch|dinner|breakfast))?)(?: to order)?",
         text,
     ):
         return Plan(action=action)
@@ -129,6 +140,8 @@ def simple_order(text):
     )
     if cuisine:
         return Plan(action=action, cuisine=cuisine[1].title())
+    if re.match(rf"{COUNT} ", text):
+        text = re.sub(r" for (?:the|my|our) (?:office|team|family)$", "", text)
     if suffix := re.fullmatch(r"([a-z ]+) for (" + COUNT + r")", text):
         text = suffix[2] + " " + suffix[1]
     text = re.sub(r"^(" + COUNT + r") portions? of ", r"\1 ", text)

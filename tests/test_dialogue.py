@@ -114,11 +114,15 @@ def test_meal(url):
 
 def test_fallback_and_cap(monkeypatch):
     import asyncio
+    from collections import deque
 
     import httpx
 
     from app.agent import planner
 
+    # This test uses a synthetic clock. Do not mix its timestamps with other tests.
+    monkeypatch.setattr(planner, "recent", deque())
+    monkeypatch.setattr(planner, "paused_until", {})
     calls = []
 
     async def fake(self, url, json, **kw):
@@ -283,3 +287,32 @@ def test_edit_cannot_double_past_line_limit(url):
         assert say(c, "double it")["kind"] == "clarify"
         assert c.get("cart").json() == before
         assert not c.get("orders").json()
+
+
+@pytest.mark.parametrize(
+    "text,excluded",
+    [
+        ("i cannot have peanuts or dairy", ["dairy", "peanut"]),
+        ("no dairy, soy, or eggs", ["dairy", "egg", "soy"]),
+        ("avoid peanuts & tree nuts", ["peanut", "tree_nut"]),
+        ("i'm allergic to peanuts/soy", ["peanut", "soy"]),
+        ("i can’t eat eggs, milk and wheat", ["dairy", "egg", "gluten"]),
+    ],
+)
+def test_exclusion_lists(text, excluded):
+    assert constraints(text, {})["exclude_allergens"] == excluded
+
+
+@pytest.mark.parametrize(
+    "text", ["budget: 450", "no more than 450", "₹ 450 max", "at most 450"]
+)
+def test_explicit_price_limits(text):
+    assert constraints(text, {"max_total": 800})["max_total"] == 450
+    assert "max_total" not in constraints("at most 30 minutes", {})
+
+
+def test_cap_and_eta_maintain_independent_units():
+    rules = constraints("under ₹1,200, at most 30 min and no more than ₹950", {})
+    assert rules["max_total"] == 950
+    assert rules["max_eta_minutes"] == 30
+    assert constraints("my budget is 1,400", rules)["max_total"] == 1400

@@ -219,3 +219,64 @@ def test_time_limit_survives_fallback():
     constraints_for_search = constraints(request, {})
     assert constraints_for_search["max_eta_minutes"] == 15
     assert "max_total" not in constraints_for_search
+
+
+@pytest.mark.parametrize(
+    "request_text,action,query,number",
+    [
+        ("order 10 paneer biryanis for the office", "order", "paneer biryanis", 10),
+        ("get three idlis for my team", "order", "idlis", 3),
+        ("can you pick a simple jain meal for lunch", "order", "", 1),
+        ("find me a jain meal to order, gluten free", "order", "", 1),
+        ("my budget is 500, get masala dosa", "order", "masala dosa", 1),
+        ("my budget is ₹1,250, show me idli", "options", "idli", 1),
+        ("suggest a simple vegetarian meal for dinner", "options", "", 1),
+    ],
+)
+def test_menu_mode_understands_meals_and_budget_updates(request_text, action, query, number):
+    from app.agent.simple import simple_order
+
+    plan = simple_order(request_text)
+    assert plan and (plan.action, plan.query, plan.quantity) == (action, query, number)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "don't get idli instead of dosa",
+        "get idli instead of dosa without sesame",
+        "get idli instead of dosa or vada",
+        "order idli for a team of 50 people",
+        "my budget is 200 or 500, get dosa",
+        "get masala dosa and anything else",
+        "order 2 idli for the office tomorrow",
+    ],
+)
+def test_incomplete_edits_and_unsupported_filters_stay_unresolved(text):
+    from app.agent.simple import direct_edit, simple_order
+
+    assert direct_edit(text) is None
+    assert simple_order(text) is None
+
+
+def test_swap_retains_quantity_and_rechecks_new_allergen(url):
+    with client(url, budget=2000) as c:
+        start = say(c, "order two masala dosas")["preview"]
+        updated = say(c, "no dairy, get idli instead of dosa")["preview"]
+        assert updated["confirmation_id"] != start["confirmation_id"]
+        (item,) = updated["items"]
+        assert "idli" in item["name"].lower()
+        assert item["quantity"] == 2
+        assert "dairy" not in item["allergens"]
+        assert not c.get("orders").json()
+
+
+def test_updated_cap_blocks_replacement_without_losing_original(url):
+    with client(url, budget=1200) as c:
+        say(c, "masala dosa")
+        before = c.get("cart").json()
+        result = say(c, "get idli instead of dosa under ₹10")
+        assert result["kind"] == "unavailable"
+        assert c.get("cart").json() == before
+        assert say(c, "yes")["kind"] != "placed"
+        assert not c.get("orders").json()
